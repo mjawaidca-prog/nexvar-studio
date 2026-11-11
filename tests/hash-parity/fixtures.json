@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "description": "Hash-parity fixtures for Nexvar Studio. Expected values were computed INDEPENDENTLY of lib/hash.ts by tests/hash-parity/generate_expected.py (Python hashlib + json.dumps canonicalizer). Canonical form: docs/HASH-CANONICAL-FORM.md.",
+  "scripts": [
+    {
+      "name": "empty-string",
+      "input": "",
+      "expectedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "plain-ascii-multiline",
+      "input": "S1 - HOOK\n\"Post it once, and the mirror entry writes itself.\"\nS2 - DEMO\nA $5,000 transfer from Holdings to Renovations.",
+      "expectedSha256": "36cb49a69af219eb5665681b09bd30224f0c3aa4e53c8465855ccc398ce9c86f"
+    },
+    {
+      "name": "unicode-em-dash-middle-dot-accents-emoji",
+      "input": "S1 · HOOK — «Post once, reconcile to zéro»\nCafé · naïve · résumé · Über — coûts: 5 000 $ · LedgerPro™ … fin 🎬",
+      "expectedSha256": "6cbfe5d8f1243e6cc406fa8421f0f66b88745e00d07fb432c2f2870e103689b8"
+    }
+  ],
+  "packages": [
+    {
+      "name": "ep7-like-credit-55-unicode-breakdown",
+      "input": {
+        "title": "How to Record an Intercompany Transfer in LedgerPro (Both Companies, One Entry)",
+        "description": "Two related companies? Stop typing every intercompany entry twice. Post a $5,000 transfer between Prairie Peak Holdings and Prairie Peak Renovations, watch LedgerPro write the mirror entry automatically, void the pair the correct way, and prove the two companies reconcile to $0.00. (Full posting pack: POSTING-PACK.md in the episode folder.)",
+        "captionsStatus": "ready",
+        "durationLabel": "5:22",
+        "creditCost": 55,
+        "creditBreakdown": "Avatar hook 27 · Avatar close 25 · Voice narration (S2–S9) 3",
+        "coverCard": "cover-card.png — his photo + hook, kit template (first frame)"
+      },
+      "expectedCanonical": "{\"captionsStatus\":\"ready\",\"coverCard\":\"cover-card.png — his photo + hook, kit template (first frame)\",\"creditBreakdown\":\"Avatar hook 27 · Avatar close 25 · Voice narration (S2–S9) 3\",\"creditCost\":55,\"description\":\"Two related companies? Stop typing every intercompany entry twice. Post a $5,000 transfer between Prairie Peak Holdings and Prairie Peak Renovations, watch LedgerPro write the mirror entry automatically, void the pair the correct way, and prove the two companies reconcile to $0.00. (Full posting pack: POSTING-PACK.md in the episode folder.)\",\"durationLabel\":\"5:22\",\"title\":\"How to Record an Intercompany Transfer in LedgerPro (Both Companies, One Entry)\"}",
+      "expectedSha256": "1b61a79af21902d6d9c1aad0a5a0d424a444e77af39ee1a7c3490839b84002c6"
+    },
+    {
+      "name": "zero-credit-empty-string-fields",
+      "input": {
+        "title": "Draft Short — Untitled",
+        "description": "",
+        "captionsStatus": "missing",
+        "durationLabel": "0:00",
+        "creditCost": 0,
+        "creditBreakdown": "",
+        "coverCard": ""
+      },
+      "expectedCanonical": "{\"captionsStatus\":\"missing\",\"coverCard\":\"\",\"creditBreakdown\":\"\",\"creditCost\":0,\"description\":\"\",\"durationLabel\":\"0:00\",\"title\":\"Draft Short — Untitled\"}",
+      "expectedSha256": "bebec6554a0d8b79640d7486325181de54a8b7cecafe7486fe4e5a02c9d07ef3"
+    },
+    {
+      "name": "unicode-heavy-with-extra-db-keys-ignored",
+      "input": {
+        "title": "Café · Guide — L'impôt simplifié 🎬",
+        "description": "Résumé — “déjà vu” · 100% vérifié · coût: 0 $ …",
+        "captionsStatus": "ready",
+        "durationLabel": "1:05",
+        "creditCost": 13,
+        "creditBreakdown": "Hook 7 · Close 6 — café",
+        "coverCard": "cover — café.png",
+        "postedUrl": "https://example.invalid/posted/123",
+        "internalNote": "not part of the approval payload"
+      },
+      "expectedCanonical": "{\"captionsStatus\":\"ready\",\"coverCard\":\"cover — café.png\",\"creditBreakdown\":\"Hook 7 · Close 6 — café\",\"creditCost\":13,\"description\":\"Résumé — “déjà vu” · 100% vérifié · coût: 0 $ …\",\"durationLabel\":\"1:05\",\"title\":\"Café · Guide — L'impôt simplifié 🎬\"}",
+      "expectedSha256": "1ba8482719ef0e137679f663517edcea09b1318f48dd81b7d8d31cbcd8229699"
+    }
+  ]
+}
