@@ -78,6 +78,30 @@ Lock the fiscal year settings. Everything in later episodes — GST returns, yea
 S6 · CLOSE (avatar, full screen)
 "Company created, books open. Next episode: Banking & Imports — bring your first statement."`;
 
+const LOANS_SCRIPT = `S1 · HOOK (avatar, full screen)
+"If your company has a vehicle loan, you probably also have a spreadsheet — the one that splits every payment into principal and interest, that nobody fully trusts, and that breaks the moment a payment changes. In this video I'll show you the loan tool in Nexvar LedgerPro. You enter what the paperwork says, LedgerPro builds the schedule, splits every payment for you, and proves the balance three different ways. No spreadsheet, and no payment ever dumped into one mixed expense account again."
+
+S2 · THE HABIT THIS REPLACES (voiceover; screen: bank feed / expense coding)
+Here's the habit this replaces: a loan payment leaves the bank, and the whole amount gets coded to a single expense account — vehicle expenses, say. But a payment is never one thing. Part of it is interest, which is an expense, and part is principal, which pays down a liability. Mix them and your expenses are wrong, your loan balance is wrong, and your year-end interest figure is a guess. The loan tool keeps the three pieces separate from the start.
+
+S3 · SET UP THE LOAN (screen: Loans → New Loan)
+Let's set up a typical vehicle loan. In Loans, choose New Loan. LedgerPro asks for what your paperwork actually states — and dealer paperwork states the payment, not the term. So I enter the principal, thirty-five thousand dollars, the rate, six point nine nine percent, and the monthly payment from the agreement: six hundred ninety-two dollars and eighty-eight cents. If your paperwork states the term instead, enter that and LedgerPro solves the payment. Either way, it builds the full schedule from the real numbers — no formula of yours to get wrong.
+
+S4 · THE SCHEDULE (screen: Loan schedule)
+Here's the schedule: sixty monthly payments, each one already split. The first payment is two hundred three dollars and eighty-seven cents of interest, and four hundred eighty-nine dollars and one cent of principal. Over the loan's life, total interest is six thousand five hundred seventy-two dollars and fifty-five cents, and the final payment absorbs the rounding so the balance closes at exactly zero — the same way the lender's own statement does it. LedgerPro also created the loan's own liability account and an interest expense account, properly coded for the tax return, so the pieces have clean homes.
+
+S5 · POST A PAYMENT (screen: Schedule row → review → approve)
+When a payment is made, nothing posts itself. You open the schedule row, check the split — and if the real payment differed, you enter the actual amount and date, and the rest of the schedule re-amortizes from the true balance. Approve it, and LedgerPro writes the journal: debit the loan for the principal, debit interest expense, credit the bank. Balanced, dated, and stamped as a loan payment, so you can always trace it back. Missed a payment? Mark it missed and the schedule rolls forward — the obligation never silently disappears.
+
+S6 · THE PROOF (screen: Loan page — three balances)
+Now the proof. The loan page compares three balances: what the schedule says, what the general ledger says, and what the lender's statement says. When they agree, it says so. When they don't, the difference is shown — never hidden. And because every split is already in the books, the interest for your fiscal year is just there on the page, sliced on your own year-end — that's the figure your corporate tax return needs, with no year-end reconstruction.
+
+S7 · STATEMENT CHECK (voiceover; visual: title-card placeholder — screen segment to follow)
+Once or twice a year, check the schedule against the lender's own paperwork. In Loans, choose Import from statement and upload the statement — a PDF or a photo. LedgerPro reads the lender, the balance, the payment and the rate, and shows you how confident it is in each field; anything it couldn't read stays blank for you, never a guess. Pick the loan, and it compares the statement balance to your schedule at the statement date, to the cent. If there's a difference and you accept it, the remaining schedule rebuilds from the statement balance. Your posted history is never touched.
+
+S8 · CLOSE (avatar, full screen)
+"That's loans in LedgerPro: entered from the paperwork, split automatically, approved by you, and proven three ways. One more thing worth knowing — shareholder loans live here too, with the repayment-deadline warnings the tax rules demand, so an advance never quietly becomes a tax problem. Try it in the Prairie Peak sample companies, and if you get stuck, this video is linked from the Loans help article inside LedgerPro. Next in this series: Fixed Assets and the CCA Register. Thanks for watching."`;
+
 function seed(): StudioStore {
   const facts: Fact[] = [
     {
@@ -124,6 +148,28 @@ function seed(): StudioStore {
         "All demonstrations use the Prairie Peak sample companies — fictional data, already built and verified. Only shipped, live-verified features are ever shown.",
       retrievedOn: "2026-11-03",
     },
+    {
+      id: "fact-loan-example",
+      key: "loans.worked_example",
+      statement: "Worked example used throughout the episode: vehicle loan in the Prairie Peak demo flow — principal, rate, and the monthly payment as stated on dealer paperwork (LedgerPro solves the 60-payment schedule)",
+      value: "$35,000 at 6.99% — payment $692.88/month, 60 payments",
+      taxYear: null,
+      sourceUrl: "workspace://your_files/nexvar-training-videos/extension-02-loans-without-the-spreadsheet/SCRIPT.md",
+      sourceExcerpt:
+        "Loan figures from the episode pack, computed by the LedgerPro loan engine and verified against it Nov 20–21, 2026 (Phase 1 loan tool, live-verified).",
+      retrievedOn: "2026-11-21",
+    },
+    {
+      id: "fact-loan-split",
+      key: "loans.first_payment_split",
+      statement: "First payment split and lifetime interest on the worked example; the final payment absorbs rounding so the balance closes at exactly zero",
+      value: "First payment: interest $203.87 / principal $489.01 · Total interest $6,572.55",
+      taxYear: null,
+      sourceUrl: "workspace://your_files/nexvar-training-videos/extension-02-loans-without-the-spreadsheet/SCRIPT.md",
+      sourceExcerpt:
+        "Engine-verified Nov 20–21, 2026: payment $692.88; first split $203.87 interest / $489.01 principal; total interest $6,572.55 over 60 payments.",
+      retrievedOn: "2026-11-21",
+    },
   ];
 
   const ep7Package: PackageInfo = {
@@ -167,6 +213,21 @@ function seed(): StudioStore {
       claimedBy: "Ren (execution plane)",
       createdAt: "2026-11-09",
       statusNote: "Draft script ready — awaiting Muhammad's script tap (Tap 1).",
+    },
+    {
+      id: "ep-loans-no-spreadsheet",
+      channelSlug: "ledgerpro-training",
+      kind: "training_episode",
+      title: "LedgerPro Training S1-X2 — Loans Without the Spreadsheet",
+      status: "script_review",
+      scriptSummary:
+        "The Phase 1 loan tool end to end: set up a $35,000 vehicle loan from the paperwork's own numbers, watch LedgerPro split every payment (first: $203.87 interest / $489.01 principal), approve postings yourself, prove the balance three ways, and check it against the lender's statement. Avatar hook + close; the middle teaches from LedgerPro's own screens. Extension episode X2 of the LedgerPro training series.",
+      scriptText: LOANS_SCRIPT,
+      factIds: ["fact-loan-example", "fact-loan-split", "fact-prairie-peak"],
+      packageInfo: null,
+      claimedBy: "Ren (execution plane)",
+      createdAt: "2026-11-21",
+      statusNote: "Draft script ready — awaiting Muhammad's script tap (Tap 1). Screen segments S2–S7 are captured from the live Loans tool after script approval; S7's visual is a title-card placeholder until the statement-capture screens are filmed (Azure document reading not yet configured — the segment is never shown as a live read).",
     },
     {
       id: "ep8-payroll-sync",
