@@ -1,4 +1,5 @@
 import { contentHash, contentHashForPackage } from "./hash";
+import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
   Approval,
   CreditEntry,
@@ -26,6 +27,8 @@ export interface StudioStore {
   jobs: Job[];
   approvals: Approval[];
   creditEntries: CreditEntry[];
+  /** Agent run log — the mock counterpart of the agent_runs table (migration 0003); appended only via lib/agents/writeback.ts. */
+  agentRuns: AgentRunRecord[];
   period: SubscriptionPeriod;
   seq: number;
 }
@@ -285,6 +288,7 @@ function seed(): StudioStore {
     jobs,
     approvals,
     creditEntries,
+    agentRuns: [],
     period: {
       provider: "HeyGen",
       plan: "Creator — $29/mo",

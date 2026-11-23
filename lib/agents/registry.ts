@@ -5,8 +5,12 @@
  * the single source of truth the Brain routes on; if the design doc and this
  * registry ever disagree, that is a bug — fix one of them in the same change.
  *
- * Wave 1 scope: definitions + deterministic routing only. No agent here runs
- * yet; there is no LLM client in the tree (see STAGE3-AGENTS-DESIGN.md §7.6).
+ * Wave 1 scope: definitions + deterministic routing only.
+ * Wave 2 adds the execution layer for the script specialists: the LLM
+ * client (lib/agents/llm.ts — OpenAI when OPENAI_API_KEY is set, a
+ * labelled deterministic stub otherwise), the drafting modules
+ * (lib/agents/specialists/), and the worker write path
+ * (lib/agents/writeback.ts). Routing stays deterministic and LLM-free.
  */
 
 import type { JobStatus } from "../types";

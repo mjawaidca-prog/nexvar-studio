@@ -43,6 +43,9 @@ const SPECIALIST_BY_KIND: Record<Job["kind"], AgentId> = {
   training_episode: "lesson",
   lesson: "lesson",
   marketing_short: "shorts",
+  quiz: "quiz",
+  promo: "promo",
+  app_promo: "promo",
 };
 
 export function scriptSpecialistFor(job: Job): AgentId {

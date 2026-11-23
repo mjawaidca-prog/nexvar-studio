@@ -17,6 +17,22 @@ export type JobStatus =
 export type ApprovalStage = "script" | "package";
 export type ApprovalDecision = "approved" | "changes_requested";
 
+/**
+ * Job kinds. Wave 2 (Stage 3) widened the original three with `quiz`,
+ * `promo` and `app_promo` (STAGE3-AGENTS-DESIGN.md §6) so the Quiz and
+ * Promo specialists own real kinds instead of borrowing `marketing_short`.
+ * Shorts keep `marketing_short` by design (§2.4: a Short is a child
+ * marketing_short job). DB mirror: the public.job_kind Postgres enum —
+ * see supabase/migrations/0004_job_kinds.sql (authored, not yet applied).
+ */
+export type JobKind =
+  | "training_episode"
+  | "lesson"
+  | "marketing_short"
+  | "quiz"
+  | "promo"
+  | "app_promo";
+
 /** A row in the Fact Registry — the spine of the studio (Blueprint rule 3). */
 export interface Fact {
   id: string;
@@ -45,7 +61,7 @@ export interface PackageInfo {
 export interface Job {
   id: string;
   channelSlug: string;
-  kind: "training_episode" | "lesson" | "marketing_short";
+  kind: JobKind;
   title: string;
   status: JobStatus;
   scriptSummary: string;
