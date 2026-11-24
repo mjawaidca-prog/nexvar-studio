@@ -90,6 +90,18 @@ export default async function ScriptReviewPage({
       </div>
 
       <h2>Your decision</h2>
+      {state.current ? (
+        <div className="card">
+          <p>
+            <span className="badge ok">✓ Approved — Tap 1 recorded</span>
+          </p>
+          <p className="meta">
+            You approved this script{history ? ` on ${history.decidedAt.slice(0, 10)}` : ""}. It is
+            cleared for production — no further tap is needed. If the script is edited, this
+            approval voids automatically and the job returns here for a fresh decision.
+          </p>
+        </div>
+      ) : (
       <div className="card">
         <form action={approveScript}>
           <input type="hidden" name="jobId" value={job.id} />
@@ -112,6 +124,7 @@ export default async function ScriptReviewPage({
           </div>
         </form>
       </div>
+      )}
 
       <div className="card">
         <strong>Scaffold demo — prove the hash rule:</strong>

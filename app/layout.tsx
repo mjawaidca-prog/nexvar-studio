@@ -17,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <nav>
             <Link href="/inbox">Production Inbox</Link>
+            <Link href="/agents">Agents</Link>
             <Link href="/ledger">Credit Ledger</Link>
             <Link href="/signin">Sign in</Link>
           </nav>

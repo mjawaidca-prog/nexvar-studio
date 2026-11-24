@@ -1,0 +1,182 @@
+import Link from "next/link";
+import { getApprovals, listJobs } from "@/lib/data";
+import type { JobStatus } from "@/lib/types";
+import { loadBrainFile } from "@/lib/agents/brain-pack";
+import { AGENT_REGISTRY, getAgent, type AgentDefinition } from "@/lib/agents/registry";
+import { routeJob } from "@/lib/agents/routing";
+
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL: Record<JobStatus, string> = {
+  queued: "Queued",
+  script_review: "Script review",
+  changes_requested: "Changes requested",
+  script_approved: "Script approved",
+  in_production: "In production",
+  package_review: "Package review",
+  package_approved: "Package approved",
+  posted: "Posted",
+};
+
+type AgentStateKind = "live" | "built" | "defined";
+
+interface AgentState {
+  kind: AgentStateKind;
+  label: string;
+  badge: string;
+}
+
+/**
+ * Honest per-agent state, in operator language. This page must never claim
+ * more than is true: only the Brain's routing is live today; the script
+ * specialists are built code that drafts for real only once OPENAI_API_KEY
+ * is configured; the rest are registry definitions awaiting their waves.
+ */
+function agentState(agent: AgentDefinition, keyConfigured: boolean): AgentState {
+  switch (agent.id) {
+    case "brain":
+      return { kind: "live", label: "Live — the routing board below is computed from the real queue", badge: "badge ok" };
+    case "lesson":
+    case "shorts":
+    case "promo":
+    case "quiz":
+      return keyConfigured
+        ? { kind: "built", label: "Built — OpenAI key configured, ready to draft", badge: "badge ok" }
+        : { kind: "built", label: "Built — waiting on the OpenAI key to draft for real (test stub until then)", badge: "badge warn" };
+    case "research-facts":
+      return { kind: "defined", label: "Routing target defined — no autonomous worker yet; Ren sessions do this work today", badge: "badge" };
+    default:
+      return { kind: "defined", label: `Design complete — Wave ${agent.wave}, not built yet`, badge: "badge" };
+  }
+}
+
+const PACK_FILES: { path: string; label: string }[] = [
+  { path: "brain/voice-and-style.md", label: "Voice & Style" },
+  { path: "brain/rules.md", label: "Standing Rules" },
+  { path: "brain/formats.md", label: "Formats" },
+  { path: "brain/research-protocol.md", label: "Research Protocol" },
+  { path: "brain/expertise-map.md", label: "Expertise Map" },
+  { path: "brain/feedback-log.md", label: "Feedback Log" },
+  { path: "brain/specialists/lesson.md", label: "Specialist pack — Lesson" },
+  { path: "brain/specialists/shorts.md", label: "Specialist pack — Shorts" },
+  { path: "brain/specialists/promo.md", label: "Specialist pack — Promo" },
+  { path: "brain/specialists/quiz.md", label: "Specialist pack — Quiz" },
+];
+
+export default async function AgentsPage() {
+  const keyConfigured = Boolean(process.env.OPENAI_API_KEY);
+  const jobs = await listJobs();
+  const board = await Promise.all(
+    jobs.map(async (job) => {
+      const approvals = await getApprovals(job.id);
+      return { job, decision: routeJob(job, approvals) };
+    }),
+  );
+  const states = AGENT_REGISTRY.map((a) => agentState(a, keyConfigured));
+  const liveCount = states.filter((s) => s.kind === "live").length;
+  const builtCount = states.filter((s) => s.kind === "built").length;
+  const definedCount = states.filter((s) => s.kind === "defined").length;
+
+  return (
+    <>
+      <h1>Agents — Stage 3</h1>
+      <p className="sub">
+        The specialised-agent layer, made visible. The Brain routes every job in the queue to the
+        right specialist and stops work at Muhammad&apos;s two taps — agents never approve, and the
+        gated agents (Production, Publishing) refuse to run on a missing or void approval.
+      </p>
+
+      <div className="stat-grid" style={{ marginBottom: 18 }}>
+        <div className="stat">
+          <div className="big">{AGENT_REGISTRY.length}</div>
+          <div className="lbl">Agents defined</div>
+        </div>
+        <div className="stat">
+          <div className="big">{liveCount}</div>
+          <div className="lbl">Live now (Brain routing)</div>
+        </div>
+        <div className="stat">
+          <div className="big">{builtCount}</div>
+          <div className="lbl">Specialists built (code)</div>
+        </div>
+        <div className="stat">
+          <div className="big">{definedCount}</div>
+          <div className="lbl">Defined — later waves</div>
+        </div>
+        <div className="stat">
+          <div className="big">{keyConfigured ? "Set" : "Not set"}</div>
+          <div className="lbl">OpenAI key (specialist drafting)</div>
+        </div>
+      </div>
+
+      <div className="card" style={{ borderLeft: "3px solid var(--gold)" }}>
+        <h3>Read this page honestly</h3>
+        <p className="meta" style={{ margin: 0 }}>
+          The routing board below is real — computed live from the queue and the approval records.
+          No agent runs on its own yet: there is no background worker, and the script specialists
+          draft for real only once the OpenAI key is added in Vercel. Waves 3–4 (Production,
+          Assembly, QA, Publishing, Analytics) are designs and registry entries, not running code.
+        </p>
+      </div>
+
+      <h2 style={{ marginTop: 28 }}>Brain routing board — who holds the next move</h2>
+      {board.map(({ job, decision }) => (
+        <div className="card" key={job.id}>
+          <div className="row spread">
+            <h3>
+              <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+            </h3>
+            <span className="badge">{STATUS_LABEL[job.status]}</span>
+          </div>
+          <p style={{ margin: "6px 0" }}>
+            Next:{" "}
+            <strong>
+              {decision.waitingOn === "muhammad"
+                ? "Muhammad — his tap"
+                : decision.agent
+                  ? getAgent(decision.agent).name
+                  : "Nobody — pipeline complete"}
+            </strong>
+          </p>
+          <p className="meta" style={{ margin: 0 }}>{decision.reason}</p>
+        </div>
+      ))}
+
+      <h2 style={{ marginTop: 28 }}>The roster</h2>
+      {AGENT_REGISTRY.map((agent, i) => (
+        <div className="card" key={agent.id}>
+          <div className="row spread">
+            <h3>{agent.name}</h3>
+            <span className="row">
+              <span className="badge gold">Wave {agent.wave}</span>
+              <span className={states[i].badge}>{states[i].label}</span>
+            </span>
+          </div>
+          <p style={{ margin: "6px 0" }}>{agent.purpose}</p>
+          <p className="meta" style={{ margin: "4px 0" }}>
+            Outputs: {agent.outputs.join(" · ")}
+          </p>
+          <p className="meta" style={{ margin: 0 }}>Gate: {agent.gateNote}</p>
+        </div>
+      ))}
+
+      <h2 style={{ marginTop: 28 }}>Brain training pack</h2>
+      <div className="card">
+        <p className="meta" style={{ marginTop: 0 }}>
+          The documents every specialist loads before drafting — Muhammad&apos;s voice, rules and
+          formats, plus one pack per script specialist. Line counts are read from the live files.
+        </p>
+        {PACK_FILES.map((f) => {
+          const text = loadBrainFile(f.path);
+          const lines = text ? text.split("\n").length : 0;
+          return (
+            <div className="row spread" key={f.path} style={{ padding: "4px 0" }}>
+              <span>{f.label}</span>
+              <span className="meta">{lines > 0 ? `${lines} lines` : "missing"}</span>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}

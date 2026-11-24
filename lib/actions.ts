@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "./auth";
 import { contentHashForPackage, contentHashForScript } from "./hash";
 import { getStore, nextId } from "./store";
@@ -57,8 +58,14 @@ async function handleDecision(formData: FormData, stage: ApprovalStage, decision
   if (sb) {
     const user = await getCurrentUser();
     // No signed-in user → no approval may be recorded (RLS would refuse the
-    // insert anyway: decided_by must equal auth.uid()).
-    if (!user) return;
+    // insert anyway: decided_by must equal auth.uid()). Send the user to
+    // sign-in and back, instead of silently swallowing the click (the
+    // Nov 23 Tap 2 confusion: five recorded clicks that looked like zero).
+    if (!user) {
+      redirect(
+        `/signin?next=${encodeURIComponent(`/jobs/${jobId}/${stage === "script" ? "script" : "package"}`)}`,
+      );
+    }
     await sbRecordDecision(sb, jobId, stage, decision, note, user.id);
     refresh(jobId);
     return;

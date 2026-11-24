@@ -100,6 +100,18 @@ export default async function PackageReviewPage({
           </div>
 
           <h2>Your decision</h2>
+          {state.current ? (
+            <div className="card">
+              <p>
+                <span className="badge ok">✓ Approved — Tap 2 recorded</span>
+              </p>
+              <p className="meta">
+                You approved this package{history ? ` on ${history.decidedAt.slice(0, 10)}` : ""}. It is
+                cleared for posting — no further tap is needed. If the package is edited, this
+                approval voids automatically and the job returns here for a fresh decision.
+              </p>
+            </div>
+          ) : (
           <div className="card">
             <form action={approvePackage}>
               <input type="hidden" name="jobId" value={job.id} />
@@ -122,6 +134,7 @@ export default async function PackageReviewPage({
               </div>
             </form>
           </div>
+          )}
         </>
       )}
     </>
