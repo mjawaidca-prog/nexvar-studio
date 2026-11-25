@@ -3,9 +3,20 @@
  *
  * One small abstraction every specialist calls through:
  *
- * - When `OPENAI_API_KEY` is set, completions go to the OpenAI chat API
- *   (gpt-4o-mini class by default; `OPENAI_MODEL` overrides). No SDK
- *   dependency — a plain fetch, server-side only.
+ * - When an LLM API key is set, completions go to a chat-completions API
+ *   (gpt-4o-mini class by default). No SDK dependency — a plain fetch,
+ *   server-side only.
+ *
+ * PROVIDER SWITCH (added 2026-11-24): any OpenAI-compatible provider can
+ * serve drafting — OpenAI, SenseNova (token.sensenova.ai), or another
+ * compatible endpoint — selected purely by environment:
+ *   LLM_API_KEY   the provider key (falls back to OPENAI_API_KEY)
+ *   LLM_BASE_URL  provider base, e.g. https://token.sensenova.ai/v1
+ *                 (default https://api.openai.com/v1)
+ *   LLM_MODEL     model id at that provider (falls back to OPENAI_MODEL,
+ *                 then gpt-4o-mini — a custom provider MUST set its own)
+ * Resolution lives in resolveLlmConfig() so it is unit-testable and the
+ * Agents page can report the configured provider honestly.
  * - When it is NOT set, a deterministic stub answers instead, so the whole
  *   wave verifies locally with no key and no spend. Stub output is ALWAYS
  *   labelled as stub — in the completion metadata (`stub: true`) and in the
@@ -43,6 +54,8 @@ export interface LlmCompletion {
 export interface LlmClient {
   readonly isStub: boolean;
   readonly model: string;
+  /** Display label of the serving provider ("OpenAI", "SenseNova", a host, or "stub"). */
+  readonly provider: string;
   complete(req: LlmCompletionRequest): Promise<LlmCompletion>;
 }
 
@@ -52,27 +65,75 @@ export const STUB_DRAFT_BANNER =
   "This is fixture text for pipeline verification, NOT a real draft. Do not approve, render, or publish it.]";
 
 const DEFAULT_MODEL = "gpt-4o-mini";
+const OPENAI_BASE_URL = "https://api.openai.com/v1";
+
+// ---------------------------------------------------------------------------
+// Provider configuration (the switch)
+// ---------------------------------------------------------------------------
+
+export interface LlmConfig {
+  /** True when any API key is configured (LLM_API_KEY or OPENAI_API_KEY). */
+  configured: boolean;
+  /** Display label derived from the base URL host. */
+  provider: string;
+  baseUrl: string;
+  model: string;
+  apiKey?: string;
+}
+
+/** Human label for a provider base URL: known hosts get brand names. */
+export function providerLabelFor(baseUrl: string): string {
+  try {
+    const host = new URL(baseUrl).hostname;
+    if (host === "api.openai.com") return "OpenAI";
+    if (host === "token.sensenova.ai" || host.endsWith(".sensenova.ai") || host === "sensenova.ai") return "SenseNova";
+    return host;
+  } catch {
+    return "custom provider";
+  }
+}
+
+/**
+ * Resolve the provider configuration from an environment (defaults to the
+ * process env). Pure — the factory and the Agents page both read through it.
+ */
+export function resolveLlmConfig(env: NodeJS.ProcessEnv = process.env): LlmConfig {
+  const apiKey = env.LLM_API_KEY || env.OPENAI_API_KEY || undefined;
+  const baseUrl = (env.LLM_BASE_URL || OPENAI_BASE_URL).replace(/\/+$/, "");
+  const model = env.LLM_MODEL || env.OPENAI_MODEL || DEFAULT_MODEL;
+  return { configured: Boolean(apiKey), provider: providerLabelFor(baseUrl), baseUrl, model, apiKey };
+}
+
+/** What the Agents page reports: is a key set, whose, and which model. */
+export function llmProviderSummary(): { configured: boolean; provider: string; model: string } {
+  const c = resolveLlmConfig();
+  return { configured: c.configured, provider: c.provider, model: c.model };
+}
 
 function estimateTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
 // ---------------------------------------------------------------------------
-// Real client (OpenAI chat completions via fetch)
+// Real client (OpenAI-compatible chat completions via fetch)
 // ---------------------------------------------------------------------------
 
-class OpenAiLlmClient implements LlmClient {
+class ChatCompletionsClient implements LlmClient {
   readonly isStub = false;
   readonly model: string;
+  readonly provider: string;
   readonly #apiKey: string;
+  readonly #baseUrl: string;
 
-  constructor(apiKey: string, model: string) {
-    this.#apiKey = apiKey;
-    this.model = model;
+  constructor(config: LlmConfig & { apiKey: string }) {
+    this.#apiKey = config.apiKey;
+    this.#baseUrl = config.baseUrl;
+    this.model = config.model;
+    this.provider = config.provider;
   }
 
   async complete(req: LlmCompletionRequest): Promise<LlmCompletion> {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await fetch(`${this.#baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -86,7 +147,7 @@ class OpenAiLlmClient implements LlmClient {
       }),
     });
     if (!res.ok) {
-      throw new Error(`OpenAI completion failed (${res.status}) for purpose "${req.purpose}"`);
+      throw new Error(`${this.provider} completion failed (${res.status}) for purpose "${req.purpose}"`);
     }
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
@@ -201,6 +262,7 @@ function makeDefaultStubHandler(quizSolver: "agree" | "disagree", memory: { quiz
 class StubLlmClient implements LlmClient {
   readonly isStub = true;
   readonly model = STUB_MODEL;
+  readonly provider = "stub";
   readonly #handler: StubHandler;
 
   constructor(options: StubOptions = {}) {
@@ -231,15 +293,16 @@ export function createStubLlmClient(options: StubOptions = {}): LlmClient {
 let shared: LlmClient | null = null;
 
 /**
- * The process-wide client: the real OpenAI client when OPENAI_API_KEY is
- * configured, the deterministic stub otherwise. Shared so multi-call flows
- * (Quiz draft → blind re-solve) run against one client instance.
+ * The process-wide client: the real provider client when an LLM API key is
+ * configured (see resolveLlmConfig — OpenAI by default, any compatible
+ * provider via LLM_BASE_URL), the deterministic stub otherwise. Shared so
+ * multi-call flows (Quiz draft → blind re-solve) run against one instance.
  */
 export function getLlmClient(): LlmClient {
   if (shared) return shared;
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (apiKey) {
-    shared = new OpenAiLlmClient(apiKey, process.env.OPENAI_MODEL ?? DEFAULT_MODEL);
+  const config = resolveLlmConfig();
+  if (config.apiKey) {
+    shared = new ChatCompletionsClient({ ...config, apiKey: config.apiKey });
   } else {
     shared = new StubLlmClient();
   }

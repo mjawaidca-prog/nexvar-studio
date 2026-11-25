@@ -157,7 +157,7 @@ export async function runScriptSpecialist(formData: FormData) {
 
   if (result.kind === "drafted" && result.persist.persisted) {
     const note = result.stub
-      ? `STUB draft written by the ${result.specialistName} (in-app run — no OPENAI_API_KEY, fixture text, NOT a real draft). Awaiting Tap 1 review.`
+      ? `STUB draft written by the ${result.specialistName} (in-app run — no LLM API key, fixture text, NOT a real draft). Awaiting Tap 1 review.`
       : `Draft written by the ${result.specialistName} (in-app run). Awaiting Tap 1 review.`;
     const sb = await getSupabaseBackend();
     if (sb) {

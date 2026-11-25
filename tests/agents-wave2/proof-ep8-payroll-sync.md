@@ -33,7 +33,7 @@ S3 · CLOSE (avatar, full screen)
   "summary": "Drafted script for \"LedgerPro Training Ep 8 — Payroll Sync with Nexvar Pay\" from 1 linked fact(s) (fact-prairie-peak). STUB LLM — fixture text, not a real draft.",
   "llm_tokens_in": 7626,
   "llm_tokens_out": 162,
-  "started_at": "2026-11-25T05:16:37.685Z",
-  "finished_at": "2026-11-25T05:16:37.686Z"
+  "started_at": "2026-11-25T05:35:19.593Z",
+  "finished_at": "2026-11-25T05:35:19.593Z"
 }
 ```

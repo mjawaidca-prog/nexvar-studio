@@ -81,7 +81,7 @@ export default async function ScriptReviewPage({
           {run === "stub" && (
             <p>
               <span className="badge bad">STUB draft written — not a real draft</span> — no
-              OPENAI_API_KEY is configured, so the deterministic stub produced fixture text. The
+              LLM API key is configured, so the deterministic stub produced fixture text. The
               script below carries the stub banner and the summary is marked [STUB]. Do not approve
               it as a real draft.
             </p>
@@ -123,7 +123,7 @@ export default async function ScriptReviewPage({
           This job kind is drafted by the {specialist.name}. A run drafts ONLY from the facts
           linked below (no linked facts → the run is refused and the refusal is recorded), writes
           the draft here for Tap 1, and never touches an approval: a current Tap 1 is never
-          overwritten, and a fresh draft still needs your tap. With OPENAI_API_KEY configured the
+          overwritten, and a fresh draft still needs your tap. With an LLM API key configured the
           specialist drafts with the real model; without it, the deterministic stub produces
           clearly-labelled fixture text — presented as a stub, never as a real draft.
         </p>

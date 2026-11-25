@@ -85,3 +85,19 @@ LLM calls are gpt-4o-mini class, tracked per run. HeyGen renders run on the
 OAuth plan session only (`HEYGEN_API_KEY` stays unset — the ledger refuses
 `api_key` rows without an approved cap). Full model:
 `../../STAGE3-AGENTS-DESIGN.md` §5.
+
+## LLM provider switch
+
+Drafting goes through `llm.ts`, which speaks the OpenAI chat-completions
+format to any compatible provider, chosen by environment only:
+
+- `LLM_API_KEY` — the provider key (falls back to `OPENAI_API_KEY`)
+- `LLM_BASE_URL` — provider base (default `https://api.openai.com/v1`;
+  SenseNova: `https://token.sensenova.ai/v1`)
+- `LLM_MODEL` — model id at that provider (falls back to `OPENAI_MODEL`,
+  then `gpt-4o-mini`; a custom provider must set its own model id)
+
+No key → the labelled deterministic stub drafts instead. Resolution is
+pure (`resolveLlmConfig`) and covered by `tests/agents-llm/run.test.mjs`.
+The Agents page reports the configured provider + model from the same
+resolution, so what the page says is what the client will use.

@@ -4,6 +4,7 @@ import type { JobStatus } from "@/lib/types";
 import { loadBrainFile } from "@/lib/agents/brain-pack";
 import { AGENT_REGISTRY, getAgent, type AgentDefinition } from "@/lib/agents/registry";
 import { routeJob } from "@/lib/agents/routing";
+import { llmProviderSummary } from "@/lib/agents/llm";
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,14 @@ interface AgentState {
 /**
  * Honest per-agent state, in operator language. This page must never claim
  * more than is true: only the Brain's routing is live today; the script
- * specialists are built code that drafts for real only once OPENAI_API_KEY
- * is configured; the Wave 3–4 pipeline agents are built code that produces
+ * specialists are built code that drafts for real only once an LLM API key
+ * is configured (any OpenAI-compatible provider — see lib/agents/llm.ts);
+ * the Wave 3–4 pipeline agents are built code that produces
  * deterministic plans/specs/verdicts/packs — they do not execute renders,
  * ffmpeg or posts, and there is no background worker yet.
  */
-function agentState(agent: AgentDefinition, keyConfigured: boolean): AgentState {
+function agentState(agent: AgentDefinition, llm: { configured: boolean; provider: string }): AgentState {
+  const keyConfigured = llm.configured;
   switch (agent.id) {
     case "brain":
       return { kind: "live", label: "Live — the routing board below is computed from the real queue", badge: "badge ok" };
@@ -43,8 +46,8 @@ function agentState(agent: AgentDefinition, keyConfigured: boolean): AgentState 
     case "promo":
     case "quiz":
       return keyConfigured
-        ? { kind: "built", label: "Built — OpenAI key configured, ready to draft", badge: "badge ok" }
-        : { kind: "built", label: "Built — waiting on the OpenAI key to draft for real (test stub until then)", badge: "badge warn" };
+        ? { kind: "built", label: `Built — ${llm.provider} key configured, ready to draft`, badge: "badge ok" }
+        : { kind: "built", label: "Built — waiting on an LLM API key to draft for real (test stub until then)", badge: "badge warn" };
     case "clone-production":
       return { kind: "built", label: "Built — production-plan module ready (locked voice/avatar, credit estimates); renders still execute in Ren sessions on the plan session — no worker yet", badge: "badge warn" };
     case "assembly":
@@ -76,7 +79,8 @@ const PACK_FILES: { path: string; label: string }[] = [
 ];
 
 export default async function AgentsPage() {
-  const keyConfigured = Boolean(process.env.OPENAI_API_KEY);
+  const llm = llmProviderSummary();
+  const keyConfigured = llm.configured;
   const jobs = await listJobs();
   const board = await Promise.all(
     jobs.map(async (job) => {
@@ -84,7 +88,7 @@ export default async function AgentsPage() {
       return { job, decision: routeJob(job, approvals) };
     }),
   );
-  const states = AGENT_REGISTRY.map((a) => agentState(a, keyConfigured));
+  const states = AGENT_REGISTRY.map((a) => agentState(a, llm));
   const liveCount = states.filter((s) => s.kind === "live").length;
   const builtCount = states.filter((s) => s.kind === "built").length;
   const definedCount = states.filter((s) => s.kind === "defined").length;
@@ -116,8 +120,8 @@ export default async function AgentsPage() {
           <div className="lbl">Defined — later waves</div>
         </div>
         <div className="stat">
-          <div className="big">{keyConfigured ? "Set" : "Not set"}</div>
-          <div className="lbl">OpenAI key (specialist drafting)</div>
+          <div className="big">{keyConfigured ? llm.provider : "Not set"}</div>
+          <div className="lbl">{keyConfigured ? `LLM key — ${llm.model}` : "LLM key (specialist drafting)"}</div>
         </div>
       </div>
 
@@ -126,7 +130,8 @@ export default async function AgentsPage() {
         <p className="meta" style={{ margin: 0 }}>
           The routing board below is real — computed live from the queue and the approval records.
           No agent runs on its own yet: there is no background worker, and the script specialists
-          draft for real only once the OpenAI key is added in Vercel. Waves 3–4 (Production,
+          draft for real only once an LLM API key is added in Vercel (OpenAI, SenseNova, or
+          another compatible provider). Waves 3–4 (Production,
           Assembly, QA, Publishing, Analytics) are now built modules that produce deterministic
           plans, checklists, verdicts and packs — execution (renders, ffmpeg, posting) still
           happens in Ren sessions and at the Social Media Desk, not inside this app.
