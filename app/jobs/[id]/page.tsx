@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { setJobScene } from "@/lib/actions";
 import { getApprovalState, getFactsForJob, getJob } from "@/lib/data";
+import { getScene, SCENES } from "@/lib/scenes";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +52,36 @@ export default async function JobDetailPage({
           <strong>Status note:</strong> {job.statusNote}
         </div>
       )}
+
+      <h2>Presenter setting</h2>
+      <div className="card">
+        <p className="meta" style={{ marginTop: 0 }}>
+          Where the avatar presents from (CloneIQ-style scene selection). Assembly composites the
+          avatar over the setting's plate — see studio-kit/SCENES.md. Current:{" "}
+          <strong>{getScene(job.sceneId).name}</strong>
+        </p>
+        <form action={setJobScene}>
+          <input type="hidden" name="jobId" value={job.id} />
+          {SCENES.map((s) => (
+            <label key={s.id} style={{ display: "block", marginBottom: 10 }}>
+              <input
+                type="radio"
+                name="sceneId"
+                value={s.id}
+                defaultChecked={job.sceneId === s.id}
+              />{" "}
+              <strong>{s.name}</strong>{" "}
+              <span className="badge">{s.method === "plate-composite" ? "Plate composite" : "Plate now · true look needs photos"}</span>
+              <div className="meta" style={{ marginLeft: 24 }}>
+                {s.description} Best for: {s.bestFor.join(", ").replaceAll("_", " ")}.
+              </div>
+            </label>
+          ))}
+          <div className="row" style={{ marginTop: 12 }}>
+            <button type="submit">Save setting</button>
+          </div>
+        </form>
+      </div>
 
       <h2>The two taps</h2>
       <div className="card">

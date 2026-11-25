@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { approvePackage, requestPackageChanges } from "@/lib/actions";
 import { getApprovalState, getJob } from "@/lib/data";
+import { getScene } from "@/lib/scenes";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +89,15 @@ export default async function PackageReviewPage({
                 <tr>
                   <th>Cover card</th>
                   <td>{pkg.coverCard}</td>
+                </tr>
+                <tr>
+                  <th>Presenter setting</th>
+                  <td>
+                    {getScene(job.sceneId).name} —{" "}
+                    {getScene(job.sceneId).method === "plate-composite"
+                      ? "avatar composited over the scene plate"
+                      : "plate composite (true in-scene look pending Muhammad's source photos)"}
+                  </td>
                 </tr>
                 <tr>
                   <th>Credit cost (measured)</th>

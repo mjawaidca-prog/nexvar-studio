@@ -2,10 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { invokeScriptSpecialist } from "./agents/invoke";
 import { getCurrentUser } from "./auth";
+import { getApprovals, getFactsForJob, getJob } from "./data";
 import { contentHashForPackage, contentHashForScript } from "./hash";
 import { getStore, nextId } from "./store";
-import { getSupabaseBackend, sbRecordDecision, sbSimulateScriptEdit } from "./supabase-data";
+import {
+  getSupabaseBackend,
+  sbMoveJobToScriptReview,
+  sbRecordDecision,
+  sbSetScene,
+  sbSimulateScriptEdit,
+} from "./supabase-data";
+import { isSceneId } from "./scenes";
 import type { ApprovalDecision, ApprovalStage, Job } from "./types";
 
 /**
@@ -86,6 +95,84 @@ async function handleDecision(formData: FormData, stage: ApprovalStage, decision
     job.statusNote = `${stage === "script" ? "Script" : "Package"} changes requested: ${note || "(no note)"}`;
   }
   refresh(jobId);
+}
+
+/**
+ * Presenter scene picker (job page). Stores the chosen setting on the job
+ * so the Assembly step composites the avatar over the right scene plate
+ * (lib/scenes; studio-kit/SCENES.md). Not an approval — no hash impact:
+ * the scene is production direction, changeable until assembly.
+ * On the Supabase backend this persists once migration 0005 is applied.
+ */
+export async function setJobScene(formData: FormData) {
+  const jobId = String(formData.get("jobId") ?? "");
+  const sceneId = String(formData.get("sceneId") ?? "");
+  if (!isSceneId(sceneId)) return;
+
+  const sb = await getSupabaseBackend();
+  if (sb) {
+    await sbSetScene(sb, jobId, sceneId);
+    refresh(jobId);
+    return;
+  }
+
+  const job = getStore().jobs.find((j) => j.id === jobId);
+  if (!job) return;
+  job.sceneId = sceneId;
+  refresh(jobId);
+}
+
+/**
+ * "Run specialist" (script review page): invoke the job kind's Wave 2
+ * script specialist in-app and write its draft back. All rules live in
+ * lib/agents/invoke.ts: the drafting guard refuses — and records the
+ * refusal — when Tap 1 is current (a hash-bound approved script is never
+ * overwritten), when the job sits in an approval state, or when a stale
+ * (void) approval needs Muhammad's re-review instead. The specialist's
+ * own fact gate applies unchanged. A persisted draft moves the job to
+ * script_review (the Brain's routing decision, via the data layer) and
+ * awaits Tap 1 with NO approval attached — exactly like a hand-written
+ * draft. Stub drafts (no OPENAI_API_KEY) stay labelled as stubs in the
+ * script text, the summary, the status note and the outcome banner.
+ *
+ * The outcome is carried back to the page in ?run= so it is shown
+ * honestly: drafted | stub | blocked | failed | refused | unwritten
+ * (a draft was produced but the write-back was not configured, so
+ * nothing was saved and no status moved).
+ */
+export async function runScriptSpecialist(formData: FormData) {
+  const jobId = String(formData.get("jobId") ?? "");
+  const job = await getJob(jobId);
+  if (!job) return;
+
+  const [facts, approvals] = await Promise.all([getFactsForJob(job), getApprovals(jobId)]);
+  const result = await invokeScriptSpecialist(job, facts, approvals);
+
+  let runParam: string = result.kind;
+  if (result.kind === "drafted" && !result.persist.persisted) {
+    runParam = "unwritten";
+  } else if (result.kind === "drafted" && result.stub) {
+    runParam = "stub";
+  }
+
+  if (result.kind === "drafted" && result.persist.persisted) {
+    const note = result.stub
+      ? `STUB draft written by the ${result.specialistName} (in-app run — no OPENAI_API_KEY, fixture text, NOT a real draft). Awaiting Tap 1 review.`
+      : `Draft written by the ${result.specialistName} (in-app run). Awaiting Tap 1 review.`;
+    const sb = await getSupabaseBackend();
+    if (sb) {
+      await sbMoveJobToScriptReview(sb, jobId, note);
+    } else {
+      const storeJob = getStore().jobs.find((j) => j.id === jobId);
+      if (storeJob) {
+        storeJob.status = "script_review";
+        storeJob.statusNote = note;
+      }
+    }
+  }
+
+  refresh(jobId);
+  redirect(`/jobs/${jobId}/script?run=${runParam}`);
 }
 
 export async function approveScript(formData: FormData) {

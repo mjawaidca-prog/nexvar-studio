@@ -3,24 +3,35 @@ import { notFound } from "next/navigation";
 import {
   approveScript,
   requestScriptChanges,
+  runScriptSpecialist,
   simulateScriptEdit,
 } from "@/lib/actions";
-import { getApprovalState, getFactsForJob, getJob } from "@/lib/data";
+import { draftingGuard } from "@/lib/agents/invoke";
+import { getAgent } from "@/lib/agents/registry";
+import { scriptSpecialistFor } from "@/lib/agents/routing";
+import { getApprovalState, getApprovals, getFactsForJob, getJob, getLatestAgentRun } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function ScriptReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ run?: string }>;
 }) {
   const { id } = await params;
+  const { run } = await searchParams;
   const job = await getJob(id);
   if (!job) notFound();
 
   const facts = await getFactsForJob(job);
   const state = await getApprovalState(job, "script");
   const history = state.latest;
+  const approvals = await getApprovals(job.id);
+  const specialist = getAgent(scriptSpecialistFor(job));
+  const guard = draftingGuard(job, approvals);
+  const latestRun = await getLatestAgentRun(job.id);
 
   return (
     <>
@@ -57,6 +68,90 @@ export default async function ScriptReviewPage({
             </>
           )}
         </div>
+      </div>
+
+      {run && (
+        <div className="card">
+          {run === "drafted" && (
+            <p>
+              <span className="badge ok">✓ Specialist draft written</span> — the {specialist.name}{" "}
+              drafted the script below. It has NO approval: it awaits your Tap 1 like any draft.
+            </p>
+          )}
+          {run === "stub" && (
+            <p>
+              <span className="badge bad">STUB draft written — not a real draft</span> — no
+              OPENAI_API_KEY is configured, so the deterministic stub produced fixture text. The
+              script below carries the stub banner and the summary is marked [STUB]. Do not approve
+              it as a real draft.
+            </p>
+          )}
+          {run === "blocked" && (
+            <p>
+              <span className="badge bad">The specialist refused to draft</span>
+              {latestRun ? <> — {latestRun.summary}</> : " — see the latest run below."}
+            </p>
+          )}
+          {run === "refused" && (
+            <p>
+              <span className="badge bad">Run refused before drafting</span>
+              {latestRun ? <> — {latestRun.summary}</> : " — the drafting guard stopped this run; the reason is recorded in the run log."}
+            </p>
+          )}
+          {run === "failed" && (
+            <p>
+              <span className="badge bad">The specialist run failed</span>
+              {latestRun ? <> — {latestRun.summary}</> : " — see the latest run below."}
+            </p>
+          )}
+          {run === "unwritten" && (
+            <p>
+              <span className="badge bad">Draft NOT saved</span> — the specialist produced a draft
+              but the worker write-back is not configured for this backend, so nothing was written
+              and the script below is unchanged.
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="card">
+        <div className="row spread">
+          <strong>Draft with the {specialist.name}</strong>
+          <span className="badge warn">Specialist run — records an agent run, never an approval</span>
+        </div>
+        <p className="meta" style={{ marginTop: 8 }}>
+          This job kind is drafted by the {specialist.name}. A run drafts ONLY from the facts
+          linked below (no linked facts → the run is refused and the refusal is recorded), writes
+          the draft here for Tap 1, and never touches an approval: a current Tap 1 is never
+          overwritten, and a fresh draft still needs your tap. With OPENAI_API_KEY configured the
+          specialist drafts with the real model; without it, the deterministic stub produces
+          clearly-labelled fixture text — presented as a stub, never as a real draft.
+        </p>
+        {guard.ok ? (
+          <form action={runScriptSpecialist} style={{ marginTop: 10 }}>
+            <input type="hidden" name="jobId" value={job.id} />
+            <button type="submit" className="secondary">
+              Run {specialist.name}
+            </button>
+          </form>
+        ) : (
+          <>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button type="button" className="secondary" disabled>
+                Run {specialist.name}
+              </button>
+            </div>
+            <p className="meta" style={{ marginTop: 8 }}>{guard.reason}</p>
+          </>
+        )}
+        {latestRun && (
+          <div className="hash" style={{ marginTop: 10 }}>
+            latest agent run: {latestRun.agent_id} · {latestRun.status} ·{" "}
+            {latestRun.started_at.slice(0, 16).replace("T", " ")}
+            <br />
+            {latestRun.summary}
+          </div>
+        )}
       </div>
 
       <h2>Script</h2>

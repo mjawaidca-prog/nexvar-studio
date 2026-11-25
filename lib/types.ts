@@ -1,3 +1,5 @@
+import type { SceneId } from "./scenes";
+
 /**
  * Domain types for Nexvar Studio.
  * These mirror supabase/migrations/0001_schema_v1.sql one-for-one so the mock
@@ -68,6 +70,12 @@ export interface Job {
   scriptText: string;
   factIds: string[];
   packageInfo: PackageInfo | null;
+  /**
+   * Presenter scene/setting chosen for this job (lib/scenes library;
+   * DB mirror: jobs.scene_id, migration 0005 — authored, not yet applied,
+   * so the Supabase layer defaults to "studio-plain" until it lands).
+   */
+  sceneId: SceneId;
   /** Execution plane claim: which Ren session / worker holds this job. */
   claimedBy: string | null;
   createdAt: string; // ISO date

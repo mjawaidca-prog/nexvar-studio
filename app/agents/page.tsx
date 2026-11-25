@@ -30,7 +30,9 @@ interface AgentState {
  * Honest per-agent state, in operator language. This page must never claim
  * more than is true: only the Brain's routing is live today; the script
  * specialists are built code that drafts for real only once OPENAI_API_KEY
- * is configured; the rest are registry definitions awaiting their waves.
+ * is configured; the Wave 3–4 pipeline agents are built code that produces
+ * deterministic plans/specs/verdicts/packs — they do not execute renders,
+ * ffmpeg or posts, and there is no background worker yet.
  */
 function agentState(agent: AgentDefinition, keyConfigured: boolean): AgentState {
   switch (agent.id) {
@@ -43,6 +45,16 @@ function agentState(agent: AgentDefinition, keyConfigured: boolean): AgentState 
       return keyConfigured
         ? { kind: "built", label: "Built — OpenAI key configured, ready to draft", badge: "badge ok" }
         : { kind: "built", label: "Built — waiting on the OpenAI key to draft for real (test stub until then)", badge: "badge warn" };
+    case "clone-production":
+      return { kind: "built", label: "Built — production-plan module ready (locked voice/avatar, credit estimates); renders still execute in Ren sessions on the plan session — no worker yet", badge: "badge warn" };
+    case "assembly":
+      return { kind: "built", label: "Built — assembly-plan module ready (house recipe); ffmpeg execution still happens in Ren sessions — no worker yet", badge: "badge warn" };
+    case "qa":
+      return { kind: "built", label: "Built — QC checklist runs as an executable spec over measured values; the measurements are still taken in Ren sessions — no worker yet", badge: "badge warn" };
+    case "publishing":
+      return { kind: "built", label: "Built — posting-pack builder ready (playlists, freshness recheck); it prepares packs and never posts", badge: "badge warn" };
+    case "analytics":
+      return { kind: "built", label: "Built — run/credit ledger summariser ready (read-only)", badge: "badge warn" };
     case "research-facts":
       return { kind: "defined", label: "Routing target defined — no autonomous worker yet; Ren sessions do this work today", badge: "badge" };
     default:
@@ -97,7 +109,7 @@ export default async function AgentsPage() {
         </div>
         <div className="stat">
           <div className="big">{builtCount}</div>
-          <div className="lbl">Specialists built (code)</div>
+          <div className="lbl">Agents built (code)</div>
         </div>
         <div className="stat">
           <div className="big">{definedCount}</div>
@@ -115,7 +127,9 @@ export default async function AgentsPage() {
           The routing board below is real — computed live from the queue and the approval records.
           No agent runs on its own yet: there is no background worker, and the script specialists
           draft for real only once the OpenAI key is added in Vercel. Waves 3–4 (Production,
-          Assembly, QA, Publishing, Analytics) are designs and registry entries, not running code.
+          Assembly, QA, Publishing, Analytics) are now built modules that produce deterministic
+          plans, checklists, verdicts and packs — execution (renders, ffmpeg, posting) still
+          happens in Ren sessions and at the Social Media Desk, not inside this app.
         </p>
       </div>
 

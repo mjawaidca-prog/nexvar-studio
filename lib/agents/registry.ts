@@ -11,6 +11,13 @@
  * labelled deterministic stub otherwise), the drafting modules
  * (lib/agents/specialists/), and the worker write path
  * (lib/agents/writeback.ts). Routing stays deterministic and LLM-free.
+ * Waves 3–4 add the pipeline modules (lib/agents/pipeline/): Production
+ * plans renders + credit estimates behind a current Tap 1, Assembly emits
+ * the house assembly plan, QA evaluates measured checks against the §4.6
+ * standard, Publishing builds posting packs behind a current Tap 2 (it
+ * never posts), and Analytics summarises the run log + credit ledger.
+ * All five are deterministic spec builders — labelled plans, honest
+ * refusals — not background executors.
  */
 
 import type { JobStatus } from "../types";

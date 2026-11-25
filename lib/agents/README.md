@@ -52,6 +52,33 @@ Tap 2 approvals, credit ledger — does not change.
 - Any agent edit after a tap voids that tap (existing SHA-256 hash rule,
   app ↔ SQL parity). Agents surface voids; they never work around them.
 
+## Waves 3–4 — the pipeline modules (`lib/agents/pipeline/`)
+
+Production, Assembly, QA, Publishing and Analytics are deterministic spec
+builders, not executors. Each takes the job (plus approvals / measurements /
+ledger rows) and returns an artefact + an `agent_runs`-shaped record:
+
+- **Clone/Production** (`pipeline/production.ts`) — refuses without a
+  *current* Tap 1; emits the per-segment HeyGen spec on the locked
+  voice/avatar with labelled credit estimates (Turbo ≈0.82 credits/sec;
+  TTS 1 credit per 1,000 chars). Estimates never touch the ledger.
+- **Assembly** (`pipeline/assembly.ts`) — emits the assembly plan in the
+  shipped Ep 1 / Ep 8 format (intro card 2 s, 0.4 s gaps, outro card 2 s,
+  concat-filter join, captions .ass + .srt, lower-third chapter labels).
+- **QA** (`pipeline/qa.ts`) — the §4.6 standard as a checks spec
+  (`QA_CHECKS`) plus an evaluator over measured values: pass / fail /
+  incomplete. An unmeasured check is never a pass.
+- **Publishing** (`pipeline/publishing.ts`) — refuses without a current
+  Tap 2; builds the posting pack (playlist routing, destinations, chapters
+  rule, freshness recheck per DECISIONS.md Q2). It prepares packs; it
+  never posts.
+- **Analytics** (`pipeline/analytics.ts`) — read-only summariser over
+  `agent_runs` + `credit_ledger`, including the pool-vs-balance
+  reconciliation check.
+
+Verified by `tests/agents-wave34/run.test.mjs` (plain node, stub-free —
+these agents use no LLM).
+
 ## Costs, briefly
 
 LLM calls are gpt-4o-mini class, tracked per run. HeyGen renders run on the

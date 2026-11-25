@@ -1,5 +1,7 @@
 import { createSupabaseServerClient } from "./supabase/server";
 import { contentHashForPackage, contentHashForScript } from "./hash";
+import { DEFAULT_SCENE_ID, isSceneId, type SceneId } from "./scenes";
+import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
   Approval,
   ApprovalDecision,
@@ -73,6 +75,8 @@ interface JobRow {
   script_text: string;
   script_summary: string;
   package: Record<string, unknown> | null;
+  /** Migration 0005 (authored, not yet applied) — absent on the live DB until it lands. */
+  scene_id?: string | null;
   claimed_by: string | null;
   status_note: string | null;
   created_at: string;
@@ -164,6 +168,7 @@ function toJob(row: JobRow, factKeys: string[]): Job {
     scriptText: row.script_text,
     factIds: factKeys,
     packageInfo: toPackageInfo(row.package),
+    sceneId: isSceneId(row.scene_id) ? row.scene_id : DEFAULT_SCENE_ID,
     claimedBy: row.claimed_by,
     createdAt: row.created_at.slice(0, 10),
     statusNote: row.status_note ?? undefined,
@@ -379,6 +384,20 @@ export async function sbRecordDecision(
   return !updateError;
 }
 
+/**
+ * Sets the job's presenter scene (jobs.scene_id). Returns false until
+ * migration 0005 is applied to the live DB — the column does not exist yet,
+ * so the update errors and the UI keeps showing the default. Never throws.
+ */
+export async function sbSetScene(
+  client: SupabaseClient,
+  jobSlug: string,
+  sceneId: SceneId,
+): Promise<boolean> {
+  const { error } = await client.from("jobs").update({ scene_id: sceneId }).eq("slug", jobSlug);
+  return !error;
+}
+
 /** Supabase counterpart of the mock simulateScriptEdit demo action. */
 export async function sbSimulateScriptEdit(
   client: SupabaseClient,
@@ -403,4 +422,67 @@ export async function sbSimulateScriptEdit(
   }
   const { error } = await client.from("jobs").update(update).eq("id", job.id);
   return !error;
+}
+
+/**
+ * Brain routing move after a specialist draft was written back (the draft
+ * itself is persisted by lib/agents/writeback.ts through the service role):
+ * the job goes to script_review so the draft awaits Tap 1, exactly like a
+ * hand-written one. Status only — this never writes script content or
+ * approval rows.
+ */
+export async function sbMoveJobToScriptReview(
+  client: SupabaseClient,
+  jobSlug: string,
+  statusNote: string,
+): Promise<boolean> {
+  const { error } = await client
+    .from("jobs")
+    .update({ status: "script_review", status_note: statusNote })
+    .eq("slug", jobSlug);
+  return !error;
+}
+
+interface AgentRunRow {
+  agent_id: string;
+  status: AgentRunRecord["status"];
+  summary: string;
+  llm_tokens_in: number;
+  llm_tokens_out: number;
+  started_at: string;
+  finished_at: string | null;
+}
+
+/**
+ * The job's most recent agent_runs row (migration 0003), app-shaped with
+ * job_id mapped back to the slug. Returns null when the job or the table
+ * has no rows — and when the query errors (e.g. the table is absent in an
+ * environment where 0003 was not applied), so the UI degrades to "no runs
+ * recorded" instead of failing the page.
+ */
+export async function sbGetLatestAgentRun(
+  client: SupabaseClient,
+  jobSlug: string,
+): Promise<AgentRunRecord | null> {
+  const { data: jobRow } = await client.from("jobs").select("id").eq("slug", jobSlug).maybeSingle();
+  if (!jobRow) return null;
+  const jobUuid = (jobRow as { id: string }).id;
+  const { data, error } = await client
+    .from("agent_runs")
+    .select("agent_id, status, summary, llm_tokens_in, llm_tokens_out, started_at, finished_at")
+    .eq("job_id", jobUuid)
+    .order("started_at", { ascending: false })
+    .limit(1);
+  if (error || !data || data.length === 0) return null;
+  const r = (data as unknown as AgentRunRow[])[0];
+  return {
+    agent_id: r.agent_id,
+    job_id: jobSlug,
+    status: r.status,
+    summary: r.summary,
+    llm_tokens_in: r.llm_tokens_in,
+    llm_tokens_out: r.llm_tokens_out,
+    started_at: r.started_at,
+    finished_at: r.finished_at,
+  };
 }

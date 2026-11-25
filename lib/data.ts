@@ -8,11 +8,13 @@ import {
   sbGetFact,
   sbGetFactsForJob,
   sbGetJob,
+  sbGetLatestAgentRun,
   sbGetPeriod,
   sbListCreditEntries,
   sbListFacts,
   sbListJobs,
 } from "./supabase-data";
+import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
   Approval,
   ApprovalStage,
@@ -98,6 +100,14 @@ export async function getApprovalState(job: Job, stage: ApprovalStage): Promise<
   const current = latest.decision === "approved" && latest.contentHash === currentHash;
   const voided = latest.decision === "approved" && latest.contentHash !== currentHash;
   return { latest, current, voided, currentHash };
+}
+
+/** The job's most recent recorded agent run (specialist invocations, pipeline runs), or null when none exists. */
+export async function getLatestAgentRun(jobId: string): Promise<AgentRunRecord | null> {
+  const sb = await getSupabaseBackend();
+  if (sb) return sbGetLatestAgentRun(sb, jobId);
+  const runs = getStore().agentRuns.filter((r) => r.job_id === jobId);
+  return runs.length ? runs[runs.length - 1] : null;
 }
 
 export async function getPeriod(): Promise<SubscriptionPeriod> {
