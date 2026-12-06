@@ -1,0 +1,81 @@
+"use client";
+
+/**
+ * Adapter: feeds PackageReview from the real data layer and wires its
+ * callbacks to the REAL approval flow — approvePackage /
+ * requestPackageChanges in lib/actions.ts, which recompute the package
+ * hash server-side and record the hash-bound approval row. Same contract
+ * as ScriptReviewClient: resolve only after the confirmed save, then
+ * router.refresh() for the authoritative state.
+ *
+ * videoUrl: Studio's PackageInfo stores no playable media URL, so the
+ * adapter passes "" and PackageReview renders its labelled placeholder.
+ * The package jsonb's extra keys (postedUrl, …) are posting metadata
+ * outside the hashed payload and are deliberately NOT surfaced here —
+ * adding a preview URL to PackageInfo would change the canonical hash
+ * form (docs/HASH-CANONICAL-FORM.md) and void existing approvals.
+ *
+ * The QC list is DERIVED from evidence already on the package record —
+ * it introduces no new checks: cover card supplied, duration recorded,
+ * credit cost measured (PackageInfo.creditCost is by construction a
+ * measured value, never an estimate). Captions are not repeated here:
+ * PackageReview derives its own caption block reason from
+ * captionsStatus, matching the real rule that a package cannot be
+ * approved without captions.
+ */
+import { useRouter } from "next/navigation";
+import { approvePackage, requestPackageChanges } from "@/lib/actions";
+import type { ApprovalState, Job } from "@/lib/types";
+import { PackageReview } from "./PackageReview";
+
+type QcItem = { label: string; state: "pass" | "fail" | "na" };
+
+export function PackageReviewClient({
+  job,
+  approvalState,
+}: {
+  job: Job;
+  approvalState: ApprovalState;
+}) {
+  const router = useRouter();
+  const info = job.packageInfo;
+
+  const qc: QcItem[] = info
+    ? [
+        {
+          label: "Cover card supplied",
+          state: info.coverCard.trim() ? "pass" : "fail",
+        },
+        {
+          label: "Duration recorded",
+          state: info.durationLabel.trim() ? "pass" : "na",
+        },
+        {
+          label: "Credit cost measured",
+          state: Number.isFinite(info.creditCost) ? "pass" : "na",
+        },
+      ]
+    : [];
+
+  async function decide(
+    action: (formData: FormData) => Promise<void>,
+    note?: string,
+  ) {
+    const formData = new FormData();
+    formData.set("jobId", job.id);
+    if (note) formData.set("note", note);
+    await action(formData);
+    router.refresh();
+  }
+
+  return (
+    <PackageReview
+      job={job}
+      videoUrl=""
+      approvalState={approvalState}
+      qc={qc}
+      onApprove={() => decide(approvePackage)}
+      onRequestChanges={(note) => decide(requestPackageChanges, note)}
+    />
+  );
+}

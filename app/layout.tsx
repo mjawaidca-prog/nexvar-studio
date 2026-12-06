@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import "./nexvar-studio.css";
 
 export const metadata: Metadata = {
   title: "Nexvar Studio",

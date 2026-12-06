@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  approveScript,
-  requestScriptChanges,
-  runScriptSpecialist,
-  simulateScriptEdit,
-} from "@/lib/actions";
+import { runScriptSpecialist, simulateScriptEdit } from "@/lib/actions";
 import { draftingGuard } from "@/lib/agents/invoke";
 import { getAgent } from "@/lib/agents/registry";
 import { scriptSpecialistFor } from "@/lib/agents/routing";
-import { getApprovalState, getApprovals, getFactsForJob, getJob, getLatestAgentRun } from "@/lib/data";
+import {
+  getApprovalState,
+  getApprovals,
+  getFactsForJob,
+  getJob,
+  getLatestAgentRun,
+  listCreditEntries,
+} from "@/lib/data";
+import { ScriptReviewClient } from "@/components/review/ScriptReviewClient";
+import { StudioShell } from "@/components/ui/StudioShell";
+import { STUDIO_NAV } from "@/components/ui/studio-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +34,7 @@ export default async function ScriptReviewPage({
   const state = await getApprovalState(job, "script");
   const history = state.latest;
   const approvals = await getApprovals(job.id);
+  const creditEntries = (await listCreditEntries()).slice().reverse(); // newest-first for CreditChip (see app/inbox/page.tsx)
   const specialist = getAgent(scriptSpecialistFor(job));
   const guard = draftingGuard(job, approvals);
   const latestRun = await getLatestAgentRun(job.id);
@@ -38,25 +44,13 @@ export default async function ScriptReviewPage({
       <p className="meta">
         <Link href={`/jobs/${job.id}`}>← {job.title}</Link>
       </p>
-      <h1>Script Review — Tap 1</h1>
-      <p className="sub">
-        Approving records a hash-bound approval row: the approval stays valid only while the
-        script below is byte-for-byte the script you approved. Any later edit voids it.
-      </p>
 
-      <div className="card">
-        <div className="row spread">
-          <strong>Approval state</strong>
-          {state.current ? (
-            <span className="badge ok">Approved — hash matches current script</span>
-          ) : state.voided ? (
-            <span className="badge bad">VOID — script changed after approval</span>
-          ) : history?.decision === "changes_requested" ? (
-            <span className="badge bad">Changes requested</span>
-          ) : (
-            <span className="badge warn">Awaiting your tap</span>
-          )}
-        </div>
+      <StudioShell navigation={STUDIO_NAV} active="pipeline" creditEntries={creditEntries}>
+        <ScriptReviewClient job={job} facts={facts} approvalState={state} />
+      </StudioShell>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <strong>Hash record</strong>
         <div className="hash" style={{ marginTop: 8 }}>
           current script hash: {state.currentHash}
           {history && (
@@ -68,6 +62,10 @@ export default async function ScriptReviewPage({
             </>
           )}
         </div>
+        <p className="meta" style={{ marginTop: 8 }}>
+          Approving records a hash-bound approval row: the approval stays valid only while the
+          script is byte-for-byte the script you approved. Any later edit voids it.
+        </p>
       </div>
 
       {run && (
@@ -75,14 +73,14 @@ export default async function ScriptReviewPage({
           {run === "drafted" && (
             <p>
               <span className="badge ok">✓ Specialist draft written</span> — the {specialist.name}{" "}
-              drafted the script below. It has NO approval: it awaits your Tap 1 like any draft.
+              drafted the script. It has NO approval: it awaits your Tap 1 like any draft.
             </p>
           )}
           {run === "stub" && (
             <p>
               <span className="badge bad">STUB draft written — not a real draft</span> — no
               LLM API key is configured, so the deterministic stub produced fixture text. The
-              script below carries the stub banner and the summary is marked [STUB]. Do not approve
+              script carries the stub banner and the summary is marked [STUB]. Do not approve
               it as a real draft.
             </p>
           )}
@@ -108,7 +106,7 @@ export default async function ScriptReviewPage({
             <p>
               <span className="badge bad">Draft NOT saved</span> — the specialist produced a draft
               but the worker write-back is not configured for this backend, so nothing was written
-              and the script below is unchanged.
+              and the script is unchanged.
             </p>
           )}
         </div>
@@ -121,8 +119,8 @@ export default async function ScriptReviewPage({
         </div>
         <p className="meta" style={{ marginTop: 8 }}>
           This job kind is drafted by the {specialist.name}. A run drafts ONLY from the facts
-          linked below (no linked facts → the run is refused and the refusal is recorded), writes
-          the draft here for Tap 1, and never touches an approval: a current Tap 1 is never
+          linked to the job (no linked facts → the run is refused and the refusal is recorded), writes
+          the draft for Tap 1, and never touches an approval: a current Tap 1 is never
           overwritten, and a fresh draft still needs your tap. With an LLM API key configured the
           specialist drafts with the real model; without it, the deterministic stub produces
           clearly-labelled fixture text — presented as a stub, never as a real draft.
@@ -154,78 +152,11 @@ export default async function ScriptReviewPage({
         )}
       </div>
 
-      <h2>Script</h2>
-      {job.scriptText ? (
-        <pre className="script">{job.scriptText}</pre>
-      ) : (
-        <div className="card">
-          <p className="meta">No script drafted yet. The execution plane (Ren) drafts it, links its facts, then sends it here.</p>
-        </div>
-      )}
-
-      <h2>Linked facts — every number in this script traces to the registry</h2>
-      <div className="card">
-        {facts.length === 0 && (
-          <p>
-            <span className="badge bad">No facts linked</span> — under the blueprint gate, this script
-            cannot be approved until its facts are linked.
-          </p>
-        )}
-        {facts.map((f) => (
-          <div className="fact" key={f.id}>
-            <strong>{f.statement}</strong>
-            <div>
-              Value: <strong>{f.value}</strong>
-              {f.taxYear ? ` · Tax year ${f.taxYear}` : ""} · Retrieved {f.retrievedOn}
-            </div>
-            <div className="excerpt">“{f.sourceExcerpt}”</div>
-            <div className="meta">Source: {f.sourceUrl}</div>
-          </div>
-        ))}
-      </div>
-
-      <h2>Your decision</h2>
-      {state.current ? (
-        <div className="card">
-          <p>
-            <span className="badge ok">✓ Approved — Tap 1 recorded</span>
-          </p>
-          <p className="meta">
-            You approved this script{history ? ` on ${history.decidedAt.slice(0, 10)}` : ""}. It is
-            cleared for production — no further tap is needed. If the script is edited, this
-            approval voids automatically and the job returns here for a fresh decision.
-          </p>
-        </div>
-      ) : (
-      <div className="card">
-        <form action={approveScript}>
-          <input type="hidden" name="jobId" value={job.id} />
-          <label htmlFor="note-a">Note (optional)</label>
-          <input id="note-a" type="text" name="note" placeholder="e.g. Approved — proceed to render" />
-          <div className="row" style={{ marginTop: 14 }}>
-            <button type="submit" disabled={!job.scriptText || facts.length === 0}>
-              ✓ Approve script (Tap 1)
-            </button>
-          </div>
-        </form>
-        <form action={requestScriptChanges} style={{ marginTop: 18 }}>
-          <input type="hidden" name="jobId" value={job.id} />
-          <label htmlFor="note-c">What needs to change?</label>
-          <input id="note-c" type="text" name="note" placeholder="e.g. Tighten the S5 wording" />
-          <div className="row" style={{ marginTop: 14 }}>
-            <button type="submit" className="danger">
-              Request changes
-            </button>
-          </div>
-        </form>
-      </div>
-      )}
-
       <div className="card">
         <strong>Scaffold demo — prove the hash rule:</strong>
         <p className="meta">
           This button simulates the execution plane returning an edited script. The edit changes the
-          content hash, so any existing approval above flips to VOID and the job returns to review.
+          content hash, so any existing approval flips to VOID and the job returns to review.
         </p>
         <form action={simulateScriptEdit}>
           <input type="hidden" name="jobId" value={job.id} />

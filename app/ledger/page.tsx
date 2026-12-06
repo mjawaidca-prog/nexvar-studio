@@ -1,11 +1,23 @@
-import Link from "next/link";
-import { creditBalance, creditsUsed, getPeriod, listCreditEntries } from "@/lib/data";
+import {
+  creditBalance,
+  creditsUsed,
+  getPeriod,
+  listCreditEntries,
+  listJobs,
+} from "@/lib/data";
+import { CreditLedger } from "@/components/credits/CreditLedger";
+import { StudioShell } from "@/components/ui/StudioShell";
+import { STUDIO_NAV } from "@/components/ui/studio-nav";
 
 export const dynamic = "force-dynamic";
 
 export default async function LedgerPage() {
   const period = await getPeriod();
-  const entries = await listCreditEntries();
+  // Newest-first (see app/inbox/page.tsx): CreditChip's date-tie rule and
+  // CreditLedger's stable newest-first sort both expect the most recently
+  // recorded entry first among same-date entries.
+  const entries = (await listCreditEntries()).slice().reverse();
+  const jobs = await listJobs();
   const used = await creditsUsed();
   const balance = await creditBalance();
 
@@ -39,44 +51,14 @@ export default async function LedgerPage() {
         </div>
       </div>
 
+      <div style={{ marginTop: 16 }}>
+        <StudioShell navigation={STUDIO_NAV} active="credits" creditEntries={entries}>
+          <CreditLedger creditEntries={entries} subscription={period} jobs={jobs} />
+        </StudioShell>
+      </div>
+
       <div className="card" style={{ marginTop: 16 }}>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Render / event</th>
-              <th>Auth</th>
-              <th className="num">Credits</th>
-              <th className="num">Balance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((e) => (
-              <tr key={e.id}>
-                <td>{e.date}</td>
-                <td>
-                  {e.label}
-                  {e.jobId && (
-                    <>
-                      {" "}
-                      <Link href={`/jobs/${e.jobId}`}>(job)</Link>
-                    </>
-                  )}
-                </td>
-                <td>
-                  {e.productionMode === "recorded_footage" ? (
-                    <span className="badge">Recorded footage · no provider</span>
-                  ) : (
-                    <span className="badge gold">OAuth · plan</span>
-                  )}
-                </td>
-                <td className="num">{e.creditsDelta}</td>
-                <td className="num">{e.balanceAfter}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="meta" style={{ marginTop: 12 }}>
+        <p className="meta" style={{ margin: 0 }}>
           Voice gates subtotal (test + Gates A/B/C): 82 credits. Episode 7 total: 55 credits
           (hook 27 · close 25 · narration 3). Unused monthly-plan credits roll over one extra
           month at the Nov 29 reset; the one-time bucket does not expire with the period.
