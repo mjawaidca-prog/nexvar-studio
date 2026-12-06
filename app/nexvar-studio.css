@@ -1,0 +1,35 @@
+/* Nexvar Studio — Phase 1 screens stylesheet.
+   Imported once from app/layout.tsx, AFTER ./globals.css.
+
+   ADAPTED from the handoff version: the handoff wrapped both imports in
+   cascade layers (layer(theme) / layer(util)). That cannot work in this
+   app — app/globals.css is UNLAYERED, and unlayered author CSS beats
+   layered CSS regardless of specificity, so globals' element rules
+   (button { background: var(--navy) }, h1, textarea, a { color }) would
+   have overridden every Tailwind utility in these screens. Tailwind v4's
+   utilities.css carries no layer of its own (it is just
+   `@tailwind utilities;`), so importing it unlayered puts the utilities
+   in the same cascade level as globals.css, where class specificity
+   (0,1,0) correctly beats globals' element selectors (0,0,1).
+   Tailwind Preflight is still intentionally NOT loaded, so the legacy
+   pages' styling is untouched: utilities only apply to elements that
+   carry the utility classes, which only the new screens do. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+.studio-ui {
+  color-scheme: dark;
+  font-family: var(--studio-font, ui-sans-serif, system-ui, sans-serif);
+}
+
+/* These resets are scoped; Tailwind Preflight is intentionally not loaded. */
+.studio-ui,
+.studio-ui *,
+.studio-ui *::before,
+.studio-ui *::after {
+  box-sizing: border-box;
+}
+.studio-ui button,
+.studio-ui textarea {
+  font-family: inherit;
+}
