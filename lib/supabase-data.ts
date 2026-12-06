@@ -9,7 +9,9 @@ import type {
   CreditEntry,
   Fact,
   Job,
+  JobInputAsset,
   PackageInfo,
+  ProductionMode,
   SubscriptionPeriod,
 } from "./types";
 
@@ -75,6 +77,9 @@ interface JobRow {
   script_text: string;
   script_summary: string;
   package: Record<string, unknown> | null;
+  /** Migration 0006 (authored, not yet applied) — absent on the live DB until it lands. */
+  production_mode?: string | null;
+  input_assets?: unknown;
   /** Migration 0005 (authored, not yet applied) — absent on the live DB until it lands. */
   scene_id?: string | null;
   claimed_by: string | null;
@@ -108,6 +113,8 @@ interface CreditRow {
   id: string;
   label: string;
   auth_mode: CreditEntry["authMode"];
+  /** Migration 0006 (authored, not yet applied) — absent on the live DB until it lands. */
+  production_mode?: string | null;
   credits_delta: number;
   balance_after: number;
   created_at: string;
@@ -157,11 +164,36 @@ function toFact(row: FactRow): Fact {
   };
 }
 
+function toProductionMode(raw: string | null | undefined): ProductionMode {
+  return raw === "recorded_footage" ? "recorded_footage" : "heygen";
+}
+
+function toInputAssets(raw: unknown): JobInputAsset[] {
+  if (!Array.isArray(raw)) return [];
+  const out: JobInputAsset[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    out.push({
+      id: String(r.id ?? ""),
+      role: r.role === "screen" || r.role === "presenter" ? r.role : "narration",
+      label: String(r.label ?? ""),
+      path: String(r.path ?? ""),
+      sha256: typeof r.sha256 === "string" ? r.sha256 : null,
+      durationS: typeof r.durationS === "number" ? r.durationS : null,
+      required: r.required === true,
+    });
+  }
+  return out;
+}
+
 function toJob(row: JobRow, factKeys: string[]): Job {
   return {
     id: row.slug ?? row.id,
     channelSlug: first(row.channels)?.slug ?? "",
     kind: row.kind,
+    productionMode: toProductionMode(row.production_mode),
+    inputAssets: toInputAssets(row.input_assets),
     title: row.title,
     status: row.status,
     scriptSummary: row.script_summary,
@@ -296,6 +328,7 @@ export async function sbListCreditEntries(client: SupabaseClient): Promise<Credi
     label: r.label,
     jobId: first(r.jobs)?.slug ?? null,
     authMode: r.auth_mode,
+    productionMode: toProductionMode(r.production_mode),
     creditsDelta: r.credits_delta,
     balanceAfter: r.balance_after,
   }));
@@ -440,6 +473,90 @@ export async function sbMoveJobToScriptReview(
     .from("jobs")
     .update({ status: "script_review", status_note: statusNote })
     .eq("slug", jobSlug);
+  return !error;
+}
+
+/**
+ * Creates a job from the inbox "New job" form. The channel is resolved by
+ * slug; production_mode + input_assets are written with the row, so this
+ * only fully persists once migration 0006 is applied (pre-0006 the insert
+ * errors on the unknown columns and null is returned — the caller surfaces
+ * no job, exactly like scene saves pre-0005). Returns the job slug, or
+ * null when the channel is unknown or the insert failed.
+ */
+export async function sbCreateJob(
+  client: SupabaseClient,
+  args: {
+    slug: string;
+    channelSlug: string;
+    kind: Job["kind"];
+    title: string;
+    status: Job["status"];
+    scriptSummary: string;
+    scriptText: string;
+    productionMode: ProductionMode;
+  },
+): Promise<string | null> {
+  const { data: channel } = await client
+    .from("channels")
+    .select("id")
+    .eq("slug", args.channelSlug)
+    .maybeSingle();
+  if (!channel) return null;
+  const channelId = (channel as { id: string }).id;
+  const { error } = await client.from("jobs").insert({
+    slug: args.slug,
+    channel_id: channelId,
+    kind: args.kind,
+    title: args.title,
+    status: args.status,
+    script_summary: args.scriptSummary,
+    script_text: args.scriptText,
+    production_mode: args.productionMode,
+    input_assets: [],
+  });
+  return error ? null : args.slug;
+}
+
+/**
+ * Records a recorded-mode run in the credit ledger (contract §2): a
+ * 0-credit entry with auth_mode 'none' and production_mode
+ * 'recorded_footage', balance_after = the current balance (unchanged).
+ * The entry's existence is the zero-cost proof. Returns false when the
+ * job or the current subscription period cannot be found, or the insert
+ * fails (e.g. migration 0006 not yet applied). Never throws.
+ */
+export async function sbRecordRecordedRun(
+  client: SupabaseClient,
+  jobSlug: string,
+): Promise<boolean> {
+  const { data: jobRow } = await client
+    .from("jobs")
+    .select("id, title")
+    .eq("slug", jobSlug)
+    .maybeSingle();
+  if (!jobRow) return false;
+  const job = jobRow as { id: string; title: string };
+
+  const { data: periodRow } = await client
+    .from("subscription_periods")
+    .select("id")
+    .order("period_start", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!periodRow) return false;
+  const periodId = (periodRow as { id: string }).id;
+
+  const balanceAfter = await sbCreditBalance(client);
+  const { error } = await client.from("credit_ledger").insert({
+    period_id: periodId,
+    job_id: job.id,
+    label: `Recorded footage run — ${job.title} (0 credits, no provider)`,
+    auth_mode: "none",
+    production_mode: "recorded_footage",
+    credits_delta: 0,
+    balance_after: balanceAfter,
+  });
   return !error;
 }
 

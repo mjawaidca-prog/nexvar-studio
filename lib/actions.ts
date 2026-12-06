@@ -9,13 +9,16 @@ import { contentHashForPackage, contentHashForScript } from "./hash";
 import { getStore, nextId } from "./store";
 import {
   getSupabaseBackend,
+  sbCreateJob,
   sbMoveJobToScriptReview,
   sbRecordDecision,
+  sbRecordRecordedRun,
   sbSetScene,
   sbSimulateScriptEdit,
 } from "./supabase-data";
+import { buildRecordedLedgerEntry, PRODUCTION_MODES } from "./recorded";
 import { isSceneId } from "./scenes";
-import type { ApprovalDecision, ApprovalStage, Job } from "./types";
+import type { ApprovalDecision, ApprovalStage, Job, JobKind, ProductionMode } from "./types";
 
 /**
  * Server actions — the ONLY way the UI mutates studio data.
@@ -173,6 +176,129 @@ export async function runScriptSpecialist(formData: FormData) {
 
   refresh(jobId);
   redirect(`/jobs/${jobId}/script?run=${runParam}`);
+}
+
+const JOB_KINDS: readonly JobKind[] = [
+  "training_episode",
+  "lesson",
+  "marketing_short",
+  "quiz",
+  "promo",
+  "app_promo",
+];
+
+/** Slug-style id from a job title: lowercase, runs of non-alphanumerics → "-". */
+function slugifyTitle(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "job";
+}
+
+/**
+ * "New job" (Production Inbox form). The production mode is an explicit
+ * choice (contract §1): when the field is present it must be one of the
+ * two modes — a present-but-invalid value creates nothing, there is no
+ * silent default. A job with script text starts at script_review (Tap 1);
+ * without, it starts queued. Recorded-mode jobs are created with no input
+ * assets yet — recordings are registered on the job afterwards.
+ */
+export async function createJob(formData: FormData) {
+  const title = String(formData.get("title") ?? "").trim();
+  const channelSlug = String(formData.get("channelSlug") ?? "").trim();
+  const kindRaw = String(formData.get("kind") ?? "");
+  const scriptSummary = String(formData.get("scriptSummary") ?? "").trim();
+  const scriptText = String(formData.get("scriptText") ?? "");
+  if (!title || !channelSlug) return;
+  if (!JOB_KINDS.includes(kindRaw as JobKind)) return;
+  const kind = kindRaw as JobKind;
+
+  const modeRaw = formData.get("productionMode");
+  let productionMode: ProductionMode = "heygen";
+  if (modeRaw !== null) {
+    const modeStr = String(modeRaw);
+    if (!PRODUCTION_MODES.includes(modeStr as ProductionMode)) return;
+    productionMode = modeStr as ProductionMode;
+  }
+
+  const status: Job["status"] = scriptText.trim() ? "script_review" : "queued";
+
+  const sb = await getSupabaseBackend();
+  if (sb) {
+    await sbCreateJob(sb, {
+      slug: slugifyTitle(title),
+      channelSlug,
+      kind,
+      title,
+      status,
+      scriptSummary,
+      scriptText,
+      productionMode,
+    });
+    revalidatePath("/inbox");
+    return;
+  }
+
+  const store = getStore();
+  const base = slugifyTitle(title);
+  let id = base;
+  for (let n = 2; store.jobs.some((j) => j.id === id); n++) id = `${base}-${n}`;
+  store.jobs.push({
+    id,
+    channelSlug,
+    kind,
+    productionMode,
+    inputAssets: [],
+    title,
+    status,
+    scriptSummary,
+    scriptText,
+    factIds: [],
+    packageInfo: null,
+    sceneId: "studio-plain",
+    claimedBy: null,
+    createdAt: new Date().toISOString().slice(0, 10),
+  });
+  revalidatePath("/inbox");
+}
+
+/**
+ * Records a recorded-mode run's zero-cost ledger entry (contract §2): the
+ * pipeline calls this after a recorded render completes; the entry —
+ * delta 0, auth "none", balance unchanged — is the cost proof. Only
+ * meaningful for recorded-mode jobs; anything else is ignored.
+ */
+export async function recordRecordedRun(formData: FormData) {
+  const jobId = String(formData.get("jobId") ?? "");
+  if (!jobId) return;
+
+  const sb = await getSupabaseBackend();
+  if (sb) {
+    await sbRecordRecordedRun(sb, jobId);
+    refresh(jobId);
+    revalidatePath("/ledger");
+    return;
+  }
+
+  const store = getStore();
+  const job = store.jobs.find((j) => j.id === jobId);
+  if (!job || job.productionMode !== "recorded_footage") return;
+  const entries = store.creditEntries;
+  const balanceBefore = entries.length
+    ? entries[entries.length - 1].balanceAfter
+    : store.period.creditPool;
+  entries.push(
+    buildRecordedLedgerEntry({
+      id: nextId(store, "cr"),
+      date: new Date().toISOString().slice(0, 10),
+      jobId: job.id,
+      jobTitle: job.title,
+      balanceBefore,
+    }),
+  );
+  refresh(jobId);
+  revalidatePath("/ledger");
 }
 
 export async function approveScript(formData: FormData) {

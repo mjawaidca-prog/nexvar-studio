@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setJobScene } from "@/lib/actions";
 import { getApprovalState, getFactsForJob, getJob } from "@/lib/data";
+import { missingRequiredAssets, PRODUCTION_MODE_LABEL } from "@/lib/recorded";
 import { getScene, SCENES } from "@/lib/scenes";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,10 @@ export default async function JobDetailPage({
           <div style={{ fontWeight: 700, fontSize: 18 }}>{job.channelSlug}</div>
         </div>
         <div className="stat">
+          <div className="lbl">Production mode</div>
+          <div style={{ fontWeight: 700, fontSize: 18 }}>{PRODUCTION_MODE_LABEL[job.productionMode]}</div>
+        </div>
+        <div className="stat">
           <div className="lbl">Execution plane</div>
           <div style={{ fontWeight: 700, fontSize: 18 }}>{job.claimedBy ?? "Unclaimed"}</div>
         </div>
@@ -51,6 +56,50 @@ export default async function JobDetailPage({
         <div className="card" style={{ marginTop: 16 }}>
           <strong>Status note:</strong> {job.statusNote}
         </div>
+      )}
+
+      {job.productionMode === "recorded_footage" ? (
+        <>
+          <h2>Input assets (recordings)</h2>
+          <div className="card">
+            {job.inputAssets.length === 0 && (
+              <p className="meta" style={{ marginTop: 0 }}>
+                No recordings registered yet — a recorded-mode job cannot render until its
+                required assets are registered with a path and a hash.
+              </p>
+            )}
+            {job.inputAssets.map((a) => (
+              <div className="fact" key={a.id}>
+                <strong>{a.label}</strong>{" "}
+                <span className="badge">{a.role}</span>{" "}
+                {a.required ? <span className="badge warn">required</span> : <span className="badge">optional</span>}
+                <div className="meta">
+                  Path: {a.path || "(none)"} · SHA-256:{" "}
+                  {a.sha256 ? `${a.sha256.slice(0, 12)}…` : "not hashed yet"} · Duration:{" "}
+                  {a.durationS !== null ? `${a.durationS}s` : "unknown"}
+                </div>
+              </div>
+            ))}
+            <p style={{ marginBottom: 0 }}>
+              {(() => {
+                const missing = missingRequiredAssets(job);
+                return missing.length > 0 ? (
+                  <>
+                    <strong>Missing required assets:</strong>{" "}
+                    {missing.map((a) => a.label || a.id).join(", ")} — the render stops and
+                    names these; nothing is substituted.
+                  </>
+                ) : (
+                  "All required assets are registered (path + hash)."
+                );
+              })()}
+            </p>
+          </div>
+        </>
+      ) : (
+        <p className="meta" style={{ marginTop: 16 }}>
+          Renders for this job use the HeyGen path (avatar/voice plan session).
+        </p>
       )}
 
       <h2>Presenter setting</h2>
