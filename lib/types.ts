@@ -48,12 +48,43 @@ export interface Fact {
   retrievedOn: string; // ISO date
 }
 
+/**
+ * Production mode — chosen explicitly at job creation, never a fallback
+ * (docs/RECORDED-MODE-CONTRACT.md §1). `heygen` is the existing avatar/voice
+ * path; `recorded_footage` renders Muhammad's recorded narration + screen
+ * footage with no provider call anywhere in the path. DB mirror:
+ * jobs.production_mode / credit_ledger.production_mode — see
+ * supabase/migrations/0006_recorded_footage_mode.sql (authored, not yet
+ * applied), so the Supabase layer defaults to "heygen" until it lands.
+ */
+export type ProductionMode = "heygen" | "recorded_footage";
+
+/** A recording registered on a recorded-mode job (contract §2). */
+export interface JobInputAsset {
+  id: string; // "asset-narration-s1", stable per job
+  role: "narration" | "screen" | "presenter";
+  /** Human label, e.g. "Narration S4 — Post a $5,000 transfer". */
+  label: string;
+  /** Workspace-relative or absolute path, or an https URL for stored media. */
+  path: string;
+  /** SHA-256 (hex) of the file at registration time; null when not yet hashed. */
+  sha256: string | null;
+  /** Measured media duration in seconds when known (ffprobe), else null. */
+  durationS: number | null;
+  required: boolean;
+}
+
 export interface PackageInfo {
   title: string;
   description: string;
   captionsStatus: "ready" | "missing";
   durationLabel: string;
-  /** Total measured HeyGen credits spent producing this package. */
+  /**
+   * Total measured credits spent producing this package. HeyGen-mode
+   * packages carry the measured HeyGen spend; recorded-footage packages
+   * always carry 0 (no provider is called — the 0-credit ledger entry is
+   * the cost proof, contract §2).
+   */
   creditCost: number;
   /** Human-readable split, e.g. "Hook 27 · Close 25 · Narration 3". */
   creditBreakdown: string;
@@ -64,6 +95,10 @@ export interface Job {
   id: string;
   channelSlug: string;
   kind: JobKind;
+  /** Production mode, chosen explicitly at creation (contract §1–§2). */
+  productionMode: ProductionMode;
+  /** Recordings registered on the job; only recorded-mode jobs carry any. */
+  inputAssets: JobInputAsset[];
   title: string;
   status: JobStatus;
   scriptSummary: string;
@@ -99,8 +134,10 @@ export interface CreditEntry {
   date: string; // ISO date
   label: string;
   jobId: string | null;
-  /** Blueprint guard: renders run on the plan session (OAuth) only, never an API-key balance. Widened to include "api_key" so a DB row stored under a capped api_key period (see credit_ledger trigger in 0001) can be represented truthfully. */
-  authMode: "oauth_plan" | "api_key";
+  /** Blueprint guard: renders run on the plan session (OAuth) only, never an API-key balance. Widened to include "api_key" so a DB row stored under a capped api_key period (see credit_ledger trigger in 0001) can be represented truthfully. "none" = no provider session involved — recorded-mode entries (contract §2). */
+  authMode: "oauth_plan" | "api_key" | "none";
+  /** Mode of the run this entry records; recorded-mode entries are the 0-credit cost proof. */
+  productionMode: ProductionMode;
   /** Negative = spend. Always a measured delta, never an estimate (Blueprint rule 9). */
   creditsDelta: number;
   balanceAfter: number;

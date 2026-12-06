@@ -198,6 +198,8 @@ function seed(): StudioStore {
       scriptText: EP7_SCRIPT,
       factIds: ["fact-ic-example", "fact-ic-baseline", "fact-ic-recon", "fact-prairie-peak"],
       packageInfo: ep7Package,
+      productionMode: "heygen",
+      inputAssets: [],
       sceneId: "studio-plain",
       claimedBy: "Ren (execution plane)",
       createdAt: "2026-11-03",
@@ -214,6 +216,8 @@ function seed(): StudioStore {
       scriptText: EP1_SCRIPT,
       factIds: ["fact-prairie-peak"],
       packageInfo: null,
+      productionMode: "heygen",
+      inputAssets: [],
       sceneId: "studio-plain",
       claimedBy: "Ren (execution plane)",
       createdAt: "2026-11-09",
@@ -230,6 +234,8 @@ function seed(): StudioStore {
       scriptText: LOANS_SCRIPT,
       factIds: ["fact-loan-example", "fact-loan-split", "fact-prairie-peak"],
       packageInfo: null,
+      productionMode: "heygen",
+      inputAssets: [],
       sceneId: "studio-plain",
       claimedBy: "Ren (execution plane)",
       createdAt: "2026-11-21",
@@ -246,6 +252,8 @@ function seed(): StudioStore {
       scriptText: "",
       factIds: ["fact-prairie-peak"],
       packageInfo: null,
+      productionMode: "heygen",
+      inputAssets: [],
       sceneId: "studio-plain",
       claimedBy: null,
       createdAt: "2026-11-09",
@@ -278,13 +286,13 @@ function seed(): StudioStore {
   ];
 
   const creditEntries: CreditEntry[] = [
-    { id: "cr-01", date: "2026-10-30", label: "Avatar/voice test render (bake-off)", jobId: null, authMode: "oauth_plan", creditsDelta: -7, balanceAfter: 793 },
-    { id: "cr-02", date: "2026-11-04", label: "Voice Gate A — audition, 'Jawaid Muhammad — From Avatar' (rejected)", jobId: null, authMode: "oauth_plan", creditsDelta: -26, balanceAfter: 767 },
-    { id: "cr-03", date: "2026-11-04", label: "Voice Gate B — audition, 'Muhammad Jawaid' (rejected)", jobId: null, authMode: "oauth_plan", creditsDelta: -26, balanceAfter: 741 },
-    { id: "cr-04", date: "2026-11-05", label: "Voice Gate C — audition, 'Jawaid Muhammad — Fresh Nov 5' (PASSED — production voice)", jobId: null, authMode: "oauth_plan", creditsDelta: -23, balanceAfter: 718 },
-    { id: "cr-05", date: "2026-11-05", label: "Ep 7 — S1 avatar hook render (33s)", jobId: "ep7-intercompany", authMode: "oauth_plan", creditsDelta: -27, balanceAfter: 691 },
-    { id: "cr-06", date: "2026-11-05", label: "Ep 7 — S10 avatar close render (31s)", jobId: "ep7-intercompany", authMode: "oauth_plan", creditsDelta: -25, balanceAfter: 666 },
-    { id: "cr-07", date: "2026-11-05", label: "Ep 7 — S2–S9 voice narration, TTS (3,901 chars @ 1 credit / 1,000 chars)", jobId: "ep7-intercompany", authMode: "oauth_plan", creditsDelta: -3, balanceAfter: 663 },
+    { id: "cr-01", date: "2026-10-30", label: "Avatar/voice test render (bake-off)", jobId: null, authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -7, balanceAfter: 793 },
+    { id: "cr-02", date: "2026-11-04", label: "Voice Gate A — audition, 'Jawaid Muhammad — From Avatar' (rejected)", jobId: null, authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -26, balanceAfter: 767 },
+    { id: "cr-03", date: "2026-11-04", label: "Voice Gate B — audition, 'Muhammad Jawaid' (rejected)", jobId: null, authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -26, balanceAfter: 741 },
+    { id: "cr-04", date: "2026-11-05", label: "Voice Gate C — audition, 'Jawaid Muhammad — Fresh Nov 5' (PASSED — production voice)", jobId: null, authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -23, balanceAfter: 718 },
+    { id: "cr-05", date: "2026-11-05", label: "Ep 7 — S1 avatar hook render (33s)", jobId: "ep7-intercompany", authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -27, balanceAfter: 691 },
+    { id: "cr-06", date: "2026-11-05", label: "Ep 7 — S10 avatar close render (31s)", jobId: "ep7-intercompany", authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -25, balanceAfter: 666 },
+    { id: "cr-07", date: "2026-11-05", label: "Ep 7 — S2–S9 voice narration, TTS (3,901 chars @ 1 credit / 1,000 chars)", jobId: "ep7-intercompany", authMode: "oauth_plan", productionMode: "heygen", creditsDelta: -3, balanceAfter: 663 },
   ];
 
   return {

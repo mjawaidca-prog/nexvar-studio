@@ -16,6 +16,7 @@ export default async function LedgerPage() {
         Every render&apos;s measured credit delta — renders run one at a time and the delta is
         read off the account, never estimated. Renders run on the plan session (OAuth) only;
         API-key spend is refused unless a monthly cap is approved (blueprint guard).
+        Recorded-mode runs write a 0-credit entry as their cost proof.
       </p>
 
       <div className="stat-grid">
@@ -63,7 +64,11 @@ export default async function LedgerPage() {
                   )}
                 </td>
                 <td>
-                  <span className="badge gold">OAuth · plan</span>
+                  {e.productionMode === "recorded_footage" ? (
+                    <span className="badge">Recorded footage · no provider</span>
+                  ) : (
+                    <span className="badge gold">OAuth · plan</span>
+                  )}
                 </td>
                 <td className="num">{e.creditsDelta}</td>
                 <td className="num">{e.balanceAfter}</td>

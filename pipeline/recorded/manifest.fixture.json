@@ -1,0 +1,131 @@
+{
+  "jobId": "ep7-intercompany-recorded-staging",
+  "productionMode": "recorded_footage",
+  "title": "LedgerPro Training Ep 7 — Intercompany (Recorded Footage Staging)",
+  "scriptText": "S1 · MEET THE COMPANIES (screen)\nWe'll work in the two sample companies built into LedgerPro: Prairie Peak Holdings Limited and Prairie Peak Renovations Limited. Everything I show you uses this fictional data, and you can follow along in your own copy of the sample companies. Holdings has already advanced money to Renovations, so there's a real intercompany balance to look at.\n\nS2 · LINKED ENTRIES (screen)\nOpen the Intercompany module and choose Linked Entries. Every intercompany transaction lives here as one record, with both companies side by side. Here's IC-0001, a twenty-five thousand dollar fund transfer from Holdings to Renovations, and IC-0002, a fifteen hundred seventy-five dollar recharge. Together they're the twenty-six thousand five hundred seventy-five dollars that Renovations owes Holdings. Notice there's no matching exercise to do — the link is created when the entry is posted, not reconstructed later.\n\nS3 · THE BALANCE (screen)\nIn Holdings' chart of accounts, account 1150, Due from Prairie Peak Renovations, carries exactly twenty-six thousand five hundred seventy-five dollars. And in Renovations, the Due to account mirrors it. One number, two books, always the same story.\n\nS4 · POST A $5,000 TRANSFER (screen)\nNow let's post one. Back in Intercompany, choose New Transaction and Fund Transfer. From company: Prairie Peak Holdings. To company: Prairie Peak Renovations. Date: today. Amount: five thousand dollars — a further advance. Before anything is saved, LedgerPro previews both sides of the entry: Holdings will debit Due from and credit the bank; Renovations will debit the bank and credit Due to. Check the preview, then click Post. That's the whole job. One entry, posted once.\n\nS5 · VERIFY THE MIRROR (screen)\nLet's verify. In Holdings, the journal shows debit Due from five thousand, credit Business Checking five thousand. Switch to Renovations: debit Business Checking five thousand, credit Due to five thousand. Same date, same amount, and both entries carry the same intercompany reference, so you can always trace one side from the other. And because both sides post in a single step, if one side can't post, neither does — you can never end up with half a transaction. There's also a duplicate guard on the form: if a submission is accidentally sent twice, LedgerPro returns the original entry instead of posting a copy.\n\nS6 · THE FOUR KINDS (screen)\nTransfers are one of four kinds. Expense paid on behalf: one company pays the other's cost — say Renovations pays an insurance bill that belongs to Holdings; the payer books Due from, and Holdings books the expense and Due to. Recharge: shared costs like rent or staff time pushed to the company that actually used them, at cost or with your markup — that's what IC-0002 was. And Journal: a direct mirrored adjusting entry, including entries with an exchange rate when the two companies report in different currencies. Same pattern every time: enter it once, in one company, and the mirror follows.\n\nS7 · VOIDING A PAIR, THE RIGHT WAY (screen)\nMistakes happen, so here's the rule for undoing one: never touch just one side. If I open either journal entry by itself, notice there's no Edit and no Void button — the entry tells me it's one side of an intercompany pair, and sends me to Linked Entries. That's deliberate: changing one side alone is exactly how intercompany balances break. So, back in Linked Entries, I void the five thousand dollar transfer I just posted. LedgerPro asks me to confirm, then reverses both companies' entries together and marks the pair Voided. If one side had already been reversed, it would complete the other side without double-reversing. Now the balances are back where we started: twenty-six thousand five hundred seventy-five dollars.\n\nS8 · RECONCILIATION (screen)\nFinally, the proof. The Intercompany Reconciliation view compares the two companies directly: what Renovations says it owes, against what Holdings says it's owed. Difference: zero dollars. Status: Matched. Run this before any year-end or consolidation work — it takes ten seconds, because the pairs were linked when they were posted, there's nothing to hunt down.",
+  "approvedScriptHash": "d2b7d8e75b160fdfcc08542aedd23bb4a306c58bbd35c0822e5449fd30ce09bb",
+  "assetsRoot": "/home/hatch/workspace/video-production/proof-run-ep7",
+  "segments": [
+    {
+      "id": "S1",
+      "label": "Meet the companies",
+      "narration": "narration/s2.mp3",
+      "narrationSha256": "98f89fb35e91ae7d0a35cd875eadde668586a71ae6835aaad04b539f719c9256",
+      "stills": [
+        "assembly/work/img-s2.png"
+      ]
+    },
+    {
+      "id": "S2",
+      "label": "Linked entries",
+      "narration": "narration/s3.mp3",
+      "narrationSha256": "856c54170cc041de3f6ed84657f149402661378ea0de97335fa17cab8c6fc30a",
+      "stills": [
+        "assembly/work/img-s3.png"
+      ]
+    },
+    {
+      "id": "S3",
+      "label": "The balance",
+      "narration": "narration/s4.mp3",
+      "narrationSha256": "96b2d408e745a9066dfc2838354a8730d2e22832e5bc4469a532840671e6469b",
+      "stills": [
+        "assembly/work/img-s4.png"
+      ]
+    },
+    {
+      "id": "S4",
+      "label": "Post a $5,000 transfer",
+      "narration": "narration/s5.mp3",
+      "narrationSha256": "0cecc846417414b4f71dc44d265ff11db3f2b1498041926f8be75721e7f396dd",
+      "stills": [
+        "assembly/work/img-s5a.png",
+        "assembly/work/img-s5b.png",
+        "assembly/work/img-s5c.png"
+      ]
+    },
+    {
+      "id": "S5",
+      "label": "Verify the mirror",
+      "narration": "narration/s6.mp3",
+      "narrationSha256": "6714f5c1154597489ef64af48b06393c6c05e42df9a304f8fac5d6282f3fc5ed",
+      "stills": [
+        "assembly/work/img-s6a.png",
+        "assembly/work/img-s6b.png"
+      ]
+    },
+    {
+      "id": "S6",
+      "label": "The four kinds",
+      "narration": "narration/s7.mp3",
+      "narrationSha256": "91aad4b849a5dc21924851a23031ca7f70374d33b73c00c58326f527344f87e2",
+      "card": "title"
+    },
+    {
+      "id": "S7",
+      "label": "Voiding a pair, the right way",
+      "narration": "narration/s8.mp3",
+      "narrationSha256": "43a628582afe11b77a59b1030ba2ce388532c26a0ee39fc7c02cb75a08619ef1",
+      "stills": [
+        "assembly/work/img-s8a.png",
+        "assembly/work/img-s8b.png",
+        "assembly/work/img-s8c.png"
+      ]
+    },
+    {
+      "id": "S8",
+      "label": "Reconciliation",
+      "narration": "narration/s9.mp3",
+      "narrationSha256": "0024d72275a083d6d60aaf26b78ef20bc65b9cb290a3fa5feb2bd4eedff70602",
+      "stills": [
+        "assembly/work/img-s9.png"
+      ]
+    }
+  ],
+  "graphics": {
+    "kitDir": "/home/hatch/workspace/video-production/studio-kit/hyperframes",
+    "intro": {
+      "PHOTO": "/home/hatch/workspace/video-production/studio-assets/avatar-source-photo.jpg",
+      "TITLE1": "LedgerPro",
+      "TITLE2": "Training",
+      "SUB1": "Intercompany transfers — post once,",
+      "SUB2": "the mirror entry writes itself",
+      "FOOTER": "NEXVAR LAB",
+      "DURATION": "2"
+    },
+    "outro": {
+      "TITLE": "LedgerPro Training",
+      "TITLE_SIZE": "86",
+      "SUB": "Post once, reconcile to zero",
+      "URL": "ledgerpro.nexvarlab.com",
+      "FOOTER": "NEXVAR LAB",
+      "DURATION": "2"
+    },
+    "cover": {
+      "LINE1": "Post it once.",
+      "LINE2": "It mirrors itself.",
+      "FOOTER": "LEDGERPRO TRAINING",
+      "THEME": "nexvar",
+      "DURATION": "1.5",
+      "PHOTO": "/home/hatch/workspace/video-production/studio-assets/avatar-source-photo.jpg"
+    }
+  },
+  "package": {
+    "title": "How to Record an Intercompany Transfer in LedgerPro (Recorded Footage — Staging Test)",
+    "description": "Two related companies? Stop typing every intercompany entry twice. Post a $5,000 transfer between Prairie Peak Holdings and Prairie Peak Renovations, watch LedgerPro write the mirror entry automatically, void the pair the correct way, and prove the two companies reconcile to $0.00. This staging package was produced end to end in recorded-footage mode from supplied narration and screen stills — no provider renders, zero credits."
+  },
+  "exports": [
+    {
+      "name": "tutorial-16x9",
+      "aspect": "16:9"
+    },
+    {
+      "name": "short-9x16",
+      "aspect": "9:16",
+      "segmentIds": [
+        "S4",
+        "S8"
+      ]
+    }
+  ]
+}
