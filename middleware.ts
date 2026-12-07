@@ -13,7 +13,14 @@ import { NextResponse, type NextRequest } from "next/server";
  * - /signin and /auth/* are never protected.
  * - GRACEFUL UNCONFIGURED MODE: when the Supabase env vars are absent,
  *   middleware is a pass-through — no crash, no lockout. The /signin page
- *   shows the configuration notice in that mode.
+ *   shows the configuration notice in that mode. Fail-closed for a
+ *   misconfigured deploy does NOT live here: the Edge bundle cannot
+ *   reliably read non-public env vars (verified Dec 7, 2026 — a
+ *   `process.env.STUDIO_DATA_BACKEND` check in this file is compiled
+ *   away in the Next 16 Turbopack Edge bundle), so the guarantee is
+ *   enforced in the data layer instead — getSupabaseBackend() throws
+ *   when STUDIO_DATA_BACKEND=supabase but the keys are missing, and
+ *   every data read then fails hard rather than serving mock data.
  */
 
 const PROTECTED_PREFIXES = ["/inbox", "/jobs", "/ledger"];

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/safe-next";
 
 /**
  * Magic-link callback. Supabase redirects here with a one-time `code`;
@@ -10,21 +11,19 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * On any failure the user lands back on /signin with ?error=link, where
  * the page shows a plain "that link did not work" message. No success is
  * ever claimed before the session actually exists.
+ *
+ * Redirect targets are guarded by lib/safe-next (same-origin only — see
+ * that file for the /\evil.com case it closes).
  */
-
-// Only allow same-origin relative paths as redirect targets.
-function safeNext(raw: string | null): string {
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  return "/inbox";
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const code = searchParams.get("code");
-  const next = safeNext(searchParams.get("next"));
 
   // Redirect base: configured site URL wins, request origin is the fallback.
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
+
+  const code = searchParams.get("code");
+  const next = safeNext(searchParams.get("next"), base);
 
   const supabase = await createSupabaseServerClient();
 

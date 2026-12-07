@@ -10,10 +10,13 @@ export const dynamic = "force-dynamic";
 
 export default async function PackageReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
   const { id } = await params;
+  const { error } = await searchParams;
   const job = await getJob(id);
   if (!job) notFound();
 
@@ -27,6 +30,12 @@ export default async function PackageReviewPage({
       <p className="meta">
         <Link href={`/jobs/${job.id}`}>← {job.title}</Link>
       </p>
+
+      {error && (
+        <div className="card" role="alert" style={{ marginBottom: 16, borderColor: "#b3261e", color: "#b3261e" }}>
+          <strong>Decision not recorded.</strong> {error}
+        </div>
+      )}
 
       <StudioShell navigation={STUDIO_NAV} active="pipeline" creditEntries={creditEntries}>
         <PackageReviewClient job={job} approvalState={state} />

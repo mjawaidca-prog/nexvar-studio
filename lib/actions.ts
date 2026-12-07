@@ -10,6 +10,7 @@ import { getStore, nextId } from "./store";
 import {
   getSupabaseBackend,
   sbCreateJob,
+  sbEnsureReleaseManifest,
   sbMoveJobToScriptReview,
   sbRecordDecision,
   sbRecordRecordedRun,
@@ -28,7 +29,8 @@ import type { ApprovalDecision, ApprovalStage, Job, JobKind, ProductionMode } fr
  * decided_by = the signed-in user's id (RLS in migration 0002 enforces
  * decided_by = auth.uid()); otherwise the in-memory mock store is mutated,
  * exactly as the scaffold behaved. If supabase was requested but is
- * unconfigured, the mock is used and a warning is logged (once).
+ * unconfigured, getSupabaseBackend THROWS (fail closed, Arena Dec 7 2026) —
+ * the mock is never a silent fallback in production.
  * Posting refuses to proceed unless a hash-current approval row exists for
  * both stages (Blueprint rule 5).
  */
@@ -78,7 +80,22 @@ async function handleDecision(formData: FormData, stage: ApprovalStage, decision
         `/signin?next=${encodeURIComponent(`/jobs/${jobId}/${stage === "script" ? "script" : "package"}`)}`,
       );
     }
-    await sbRecordDecision(sb, jobId, stage, decision, note, user.id);
+    const reviewPath = `/jobs/${jobId}/${stage === "script" ? "script" : "package"}`;
+    // Tap 2 stands behind the finished FILES, not just the package fields:
+    // make sure a release manifest bound to the current hashes exists
+    // before the decision RPC looks for it (migration 0008).
+    if (stage === "package" && decision === "approved") {
+      const manifest = await sbEnsureReleaseManifest(sb, jobId, user.id);
+      if (!manifest.ok) {
+        redirect(`${reviewPath}?error=${encodeURIComponent(manifest.error)}`);
+      }
+    }
+    // The gates live in the record_decision() RPC now; a refusal comes back
+    // as an error and is SURFACED on the review page — never swallowed.
+    const result = await sbRecordDecision(sb, jobId, stage, decision, note);
+    if (!result.ok) {
+      redirect(`${reviewPath}?error=${encodeURIComponent(result.error)}`);
+    }
     refresh(jobId);
     return;
   }

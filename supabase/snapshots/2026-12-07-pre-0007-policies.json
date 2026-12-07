@@ -1,0 +1,1596 @@
+{
+  "snapshot_date": "2026-12-07",
+  "purpose": "Live policies/grants BEFORE migration 0007 (RLS tightening), project fjihuucawmqyosxrxvee",
+  "auth_config_relevant": {
+    "disable_signup": false,
+    "external_email_enabled": true,
+    "mailer_autoconfirm": false,
+    "auth_user_count": 2
+  },
+  "stage1": {
+    "policies": [
+      {
+        "table": "agent_runs",
+        "policy": "stub: owner full access",
+        "cmd": "ALL",
+        "roles": [
+          "public"
+        ],
+        "using": "true",
+        "with_check": "true"
+      },
+      {
+        "table": "approvals",
+        "policy": "approvals: insert own decision on owned job",
+        "cmd": "INSERT",
+        "roles": [
+          "public"
+        ],
+        "using": null,
+        "with_check": "((decided_by = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = approvals.job_id) AND (c.owner_id = auth.uid())))))"
+      },
+      {
+        "table": "approvals",
+        "policy": "approvals: select via owned job",
+        "cmd": "SELECT",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = approvals.job_id) AND (c.owner_id = auth.uid()))))",
+        "with_check": null
+      },
+      {
+        "table": "channels",
+        "policy": "channels: owner all",
+        "cmd": "ALL",
+        "roles": [
+          "public"
+        ],
+        "using": "(owner_id = auth.uid())",
+        "with_check": "(owner_id = auth.uid())"
+      },
+      {
+        "table": "credit_ledger",
+        "policy": "credit_ledger: owner insert",
+        "cmd": "INSERT",
+        "roles": [
+          "public"
+        ],
+        "using": null,
+        "with_check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))"
+      },
+      {
+        "table": "credit_ledger",
+        "policy": "credit_ledger: owner select",
+        "cmd": "SELECT",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+        "with_check": null
+      },
+      {
+        "table": "facts",
+        "policy": "facts: global or owned channel",
+        "cmd": "ALL",
+        "roles": [
+          "public"
+        ],
+        "using": "((channel_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid())))))",
+        "with_check": "((channel_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid())))))"
+      },
+      {
+        "table": "job_facts",
+        "policy": "job_facts: owned channel all",
+        "cmd": "ALL",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = job_facts.job_id) AND (c.owner_id = auth.uid()))))",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = job_facts.job_id) AND (c.owner_id = auth.uid()))))"
+      },
+      {
+        "table": "jobs",
+        "policy": "jobs: owned channel all",
+        "cmd": "ALL",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = jobs.channel_id) AND (c.owner_id = auth.uid()))))",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = jobs.channel_id) AND (c.owner_id = auth.uid()))))"
+      },
+      {
+        "table": "profiles",
+        "policy": "profiles: insert own",
+        "cmd": "INSERT",
+        "roles": [
+          "public"
+        ],
+        "using": null,
+        "with_check": "(id = auth.uid())"
+      },
+      {
+        "table": "profiles",
+        "policy": "profiles: select own",
+        "cmd": "SELECT",
+        "roles": [
+          "public"
+        ],
+        "using": "(id = auth.uid())",
+        "with_check": null
+      },
+      {
+        "table": "profiles",
+        "policy": "profiles: update own",
+        "cmd": "UPDATE",
+        "roles": [
+          "public"
+        ],
+        "using": "(id = auth.uid())",
+        "with_check": "(id = auth.uid())"
+      },
+      {
+        "table": "subscription_periods",
+        "policy": "subscription_periods: owner insert",
+        "cmd": "INSERT",
+        "roles": [
+          "public"
+        ],
+        "using": null,
+        "with_check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))"
+      },
+      {
+        "table": "subscription_periods",
+        "policy": "subscription_periods: owner select",
+        "cmd": "SELECT",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+        "with_check": null
+      },
+      {
+        "table": "subscription_periods",
+        "policy": "subscription_periods: owner update",
+        "cmd": "UPDATE",
+        "roles": [
+          "public"
+        ],
+        "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+        "with_check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))"
+      }
+    ],
+    "rls_enabled": [
+      {
+        "table": "agent_runs",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "approvals",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "channels",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "credit_ledger",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "facts",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "job_facts",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "jobs",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "profiles",
+        "rls": true,
+        "force_rls": false
+      },
+      {
+        "table": "subscription_periods",
+        "rls": true,
+        "force_rls": false
+      }
+    ],
+    "profiles_column_grants": [
+      {
+        "column": "created_at",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "created_at",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "created_at",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "created_at",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "created_at",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "created_at",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "created_at",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "created_at",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "created_at",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "created_at",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "display_name",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "display_name",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "display_name",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "display_name",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "display_name",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "display_name",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "display_name",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "display_name",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "email",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "email",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "email",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "email",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "email",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "email",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "email",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "email",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "email",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "email",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "email",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "email",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "email",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "email",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "email",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "email",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "role",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "role",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "role",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "role",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "role",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "role",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "role",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "role",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "role",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "role",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "role",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "role",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "role",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "role",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "role",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "role",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      }
+    ],
+    "agent_runs_column_grants": [
+      {
+        "column": "agent_id",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "agent_id",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "finished_at",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "id",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "job_id",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "job_id",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "job_id",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "job_id",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "job_id",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "job_id",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "job_id",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "job_id",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "job_id",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "job_id",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_in",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "llm_tokens_out",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "started_at",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "started_at",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "started_at",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "started_at",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "started_at",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "started_at",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "started_at",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "started_at",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "started_at",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "status",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "status",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "status",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "status",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "status",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "status",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "status",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "status",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "status",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "status",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "status",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "status",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "status",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "status",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "status",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "status",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "summary",
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "summary",
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "summary",
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "summary",
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "summary",
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "summary",
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "summary",
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "summary",
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "summary",
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "summary",
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "summary",
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "summary",
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "column": "summary",
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "column": "summary",
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "column": "summary",
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "column": "summary",
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      }
+    ],
+    "auth_user_count": 2,
+    "tables": [
+      "agent_runs",
+      "approvals",
+      "channels",
+      "credit_ledger",
+      "facts",
+      "job_facts",
+      "jobs",
+      "profiles",
+      "subscription_periods"
+    ]
+  },
+  "stage1b": {
+    "profiles_rows": [
+      {
+        "role": "owner",
+        "display_name": "Muhammad Jawaid"
+      },
+      {
+        "role": "owner",
+        "display_name": "TEST \u2014 Section 3 Fixture Owner (not a real user)"
+      }
+    ],
+    "agent_runs_table_grants": [
+      {
+        "grantee": "anon",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      }
+    ],
+    "profiles_table_grants": [
+      {
+        "grantee": "anon",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "anon",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "authenticated",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege": "UPDATE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "DELETE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "INSERT"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "REFERENCES"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "SELECT"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "TRIGGER"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "TRUNCATE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege": "UPDATE"
+      }
+    ],
+    "agent_runs_row_count": 2,
+    "triggers_on_profiles": null,
+    "functions": [
+      "approval_is_current",
+      "canonical_json_string",
+      "canonical_package_string",
+      "content_hash",
+      "enforce_credit_ledger_api_key_cap"
+    ]
+  }
+}

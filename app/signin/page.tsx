@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/safe-next";
 
 /**
  * Sign in — Supabase Auth.
@@ -23,12 +24,6 @@ import { createSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabas
 
 const AUTH_METHOD = process.env.NEXT_PUBLIC_STUDIO_AUTH_METHOD ?? "password";
 const CONFIGURED = isSupabaseConfigured();
-
-// Only allow same-origin relative paths as post-sign-in targets.
-function safeNext(raw: string | null): string {
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) return raw;
-  return "/inbox";
-}
 
 type View = "password" | "magic" | "forgot";
 
@@ -52,7 +47,7 @@ export default function SignInPage() {
   // useSearchParams in this static page).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setNext(safeNext(params.get("next")));
+    setNext(safeNext(params.get("next"), window.location.origin));
     if (params.get("error")) setLinkError(true);
   }, []);
 

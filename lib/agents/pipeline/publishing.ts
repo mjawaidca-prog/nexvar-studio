@@ -14,7 +14,9 @@
  * ready-to-post pack for everything else).
  *
  * The gate (registry: requires_tap2): refuses unless the job is in
- * package_approved AND Tap 2 is current (hash matches). A stale approval
+ * package_approved AND Tap 2 is current (hash matches) AND Tap 1 is
+ * still current (Arena review, Dec 7, 2026 — a void script approval is
+ * not rescued by a current package approval). A stale approval
  * (>7 days, DECISIONS Q2) also blocks: the pack is not built until the
  * facts are re-verified — the job goes back, it does not go out.
  */
@@ -157,6 +159,14 @@ export function buildPostingPack(job: Job, approvals: Approval[] = [], options: 
       AGENT_ID,
       job,
       "Tap 2 is missing or void (package changed after approval, or no approval on record). Publishing refuses to prepare a pack on a non-current approval.",
+      startedAt,
+    );
+  }
+  if (!approvalCurrent(job, approvals, "script")) {
+    return blockedOutcome(
+      AGENT_ID,
+      job,
+      "Tap 1 is missing or void (script changed after its approval, or no approval on record). A current Tap 2 does not rescue a void Tap 1 — publishing refuses to prepare a pack (Arena review, Dec 7, 2026).",
       startedAt,
     );
   }

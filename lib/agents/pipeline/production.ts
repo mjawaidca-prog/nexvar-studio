@@ -28,7 +28,18 @@ const AGENT_ID = "clone-production" as const;
 // The production lock (PRODUCTION-LOCK.md — do not drift from these values)
 // ---------------------------------------------------------------------------
 
-export const PRODUCTION_VOICE = "Jawaid Muhammad — Fresh Nov 5";
+/**
+ * Locked production voice — VERSIONED CONFIG (Arena drift fix, Dec 7,
+ * 2026: this constant still named the v1 voice a day after v2 locked).
+ *   v1: "Jawaid Muhammad — Fresh Nov 5"   (locked Nov 5, 2026 — retired, kept on record)
+ *   v2: "Jawaid Muhammad — Energetic Dec 6" (locked Dec 6, 2026 — CURRENT)
+ * When the voice is re-locked, bump the version and change the pair below
+ * together; never edit the name in place without a version bump.
+ */
+export const PRODUCTION_VOICE_VERSION = 2;
+export const PRODUCTION_VOICE = "Jawaid Muhammad — Energetic Dec 6";
+/** HeyGen voice id of the locked v2 clone (Dec 6, 2026 lock record). */
+export const PRODUCTION_VOICE_ID = "f3442a9b1ba145b29414891a544377e5";
 export const PRODUCTION_AVATAR = "Jawaid Muhammad";
 export const PRODUCTION_AVATAR_LOOK = "Favourited look — light-blue blazer over black shirt, smiling, light background";
 /** Cloned-voice/avatar output is always flagged as a clone, never passed off as a live recording. */

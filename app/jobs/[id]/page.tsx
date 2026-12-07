@@ -106,7 +106,7 @@ export default async function JobDetailPage({
       <div className="card">
         <p className="meta" style={{ marginTop: 0 }}>
           Where the avatar presents from (CloneIQ-style scene selection). Assembly composites the
-          avatar over the setting's plate — see studio-kit/SCENES.md. Current:{" "}
+          avatar over the setting&rsquo;s plate — see studio-kit/SCENES.md. Current:{" "}
           <strong>{getScene(job.sceneId).name}</strong>
         </p>
         <form action={setJobScene}>

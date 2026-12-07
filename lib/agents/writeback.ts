@@ -22,9 +22,11 @@
  *   the job's script fields and the store's agentRuns log.
  * - "supabase": writes go through a service-role client
  *   (SUPABASE_SERVICE_ROLE_KEY, which bypasses RLS by design — see
- *   migration 0002 header). If the key/URL are not configured, persist
- *   reports `persisted: false` with the reason instead of throwing or
- *   silently falling back.
+ *   migration 0002 header) and land through the apply_agent_draft() RPC
+ *   (migration 0008): one transaction for the script write + run insert,
+ *   guarded by the job's revision and the draft's base script hash. If
+ *   the key/URL are not configured, persist reports `persisted: false`
+ *   with the reason instead of throwing or silently falling back.
  */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -107,23 +109,34 @@ export async function persistDraft(draft: SpecialistDraft, run: AgentRunRecord):
         reason: "STUDIO_DATA_BACKEND=supabase but NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not configured — nothing written.",
       };
     }
-    // Resolve the job's uuid PK from its slug (the app id).
-    const { data: jobRow, error: jobError } = await client.from("jobs").select("id").eq("slug", draft.jobId).maybeSingle();
-    if (jobError) return { persisted: false, backend: "supabase", reason: `Job lookup failed: ${jobError.message}` };
-
+    // ONE transactional RPC (migration 0008): the script write and the
+    // agent_runs insert commit together or not at all, and the write is
+    // refused when the job's revision or script hash has moved since the
+    // draft was generated (draft.baseRevision / draft.baseScriptHash,
+    // stamped by the invoker) — a concurrent approval or edit becomes a
+    // visible conflict here, never a silent overwrite. When the draft
+    // carries no stamped revision, fall back to the job's current one.
     const update = draftToJobScriptUpdate(draft);
-    if (update && jobRow) {
-      const { error: updateError } = await client
+    let expectedRevision = draft.baseRevision ?? null;
+    if (update && expectedRevision === null) {
+      const { data: jobRow, error: jobError } = await client
         .from("jobs")
-        .update({ script_text: update.script_text, script_summary: update.script_summary })
-        .eq("id", (jobRow as { id: string }).id);
-      if (updateError) return { persisted: false, backend: "supabase", reason: `Draft write failed: ${updateError.message}` };
+        .select("revision")
+        .eq("slug", draft.jobId)
+        .maybeSingle();
+      if (jobError) return { persisted: false, backend: "supabase", reason: `Job lookup failed: ${jobError.message}` };
+      expectedRevision = (jobRow as { revision?: number } | null)?.revision ?? null;
     }
 
-    const { error: runError } = await client
-      .from("agent_runs")
-      .insert(runToAgentRunsInsert(run, jobRow ? (jobRow as { id: string }).id : null));
-    if (runError) return { persisted: false, backend: "supabase", reason: `Run record write failed: ${runError.message}` };
+    const { error: rpcError } = await client.rpc("apply_agent_draft", {
+      p_job_slug: draft.jobId,
+      p_script_text: update ? update.script_text : null,
+      p_script_summary: update ? update.script_summary : null,
+      p_expected_revision: expectedRevision,
+      p_base_script_hash: draft.baseScriptHash ?? null,
+      p_run: runToAgentRunsInsert(run, null),
+    });
+    if (rpcError) return { persisted: false, backend: "supabase", reason: `Write-back failed: ${rpcError.message}` };
     return { persisted: true, backend: "supabase" };
   }
 

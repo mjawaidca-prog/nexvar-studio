@@ -43,6 +43,15 @@ export interface SpecialistDraft {
   /** True when the draft came from the stub LLM — fixture text, never a real draft. */
   stub: boolean;
   model: string;
+  /**
+   * Concurrency guards stamped by the invoker at draft time (migration
+   * 0008): the script hash and job revision the draft was generated
+   * against. persistDraft passes them to apply_agent_draft(), which
+   * refuses to write if either has moved — a concurrent approval or edit
+   * becomes a visible conflict, never a silent overwrite.
+   */
+  baseScriptHash?: string;
+  baseRevision?: number;
 }
 
 export interface SpecialistOutcome {

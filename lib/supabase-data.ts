@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "./supabase/server";
-import { contentHashForPackage, contentHashForScript } from "./hash";
+import { buildReleaseManifest, manifestHash } from "./release-manifest";
 import { DEFAULT_SCENE_ID, isSceneId, type SceneId } from "./scenes";
 import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
@@ -19,8 +19,9 @@ import type {
  * Supabase data layer — the live counterpart of the mock store (lib/store.ts).
  *
  * lib/data.ts and lib/actions.ts are dispatchers: when
- * STUDIO_DATA_BACKEND === "supabase" AND a Supabase client can be created,
- * they call the functions here; otherwise they use the in-memory mock.
+ * STUDIO_DATA_BACKEND === "supabase", they call the functions here (and
+ * fail closed with a hard error if Supabase is unconfigured — see
+ * getSupabaseBackend); otherwise they use the in-memory mock.
  * Ren's execution plane may also write with the service-role key, which
  * bypasses RLS by design (see migration 0002 header); this module uses the
  * regular authenticated server client, so RLS governs every call.
@@ -45,21 +46,44 @@ let warnedUnconfigured = false;
 
 /**
  * Returns a Supabase client when the supabase backend is selected AND
- * configured; otherwise null (callers fall back to the mock). When supabase
- * was requested but is unconfigured, warns once per process.
+ * configured; null when another backend (the local mock) is selected.
+ *
+ * Fail-closed (Arena review, Dec 7, 2026, commit 9834c21): when
+ * STUDIO_DATA_BACKEND=supabase but the keys are missing, this THROWS
+ * instead of silently falling back to the mock store. A deployment
+ * mistake must surface as a hard configuration error — never as demo
+ * data with taps that look successful but persist nothing.
+ *
+ * Mock mode is explicit: in a production runtime (NODE_ENV=production)
+ * the mock store is served ONLY when STUDIO_ALLOW_MOCK=1 is also set —
+ * so a production deploy that lost its backend setting fails closed too,
+ * instead of quietly serving demo data. Local development
+ * (NODE_ENV!=production) keeps the zero-config mock default.
  */
 export async function getSupabaseBackend(): Promise<SupabaseClient | null> {
-  if (process.env.STUDIO_DATA_BACKEND !== "supabase") return null;
+  if (process.env.STUDIO_DATA_BACKEND !== "supabase") {
+    if (process.env.NODE_ENV === "production" && process.env.STUDIO_ALLOW_MOCK !== "1") {
+      throw new Error(
+        "Studio is not configured: STUDIO_DATA_BACKEND is not 'supabase' in a production runtime, " +
+          "and STUDIO_ALLOW_MOCK is not set. Refusing to serve the mock store in production. " +
+          "Set STUDIO_DATA_BACKEND=supabase with the Supabase keys, or set STUDIO_ALLOW_MOCK=1 for an intentional mock deployment.",
+      );
+    }
+    return null;
+  }
   const client = await createSupabaseServerClient();
   if (!client) {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
-      console.warn(
+      console.error(
         "[nexvar-studio] STUDIO_DATA_BACKEND=supabase but Supabase is not configured " +
-          "(NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing) — falling back to the mock store.",
+          "(NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY missing) — refusing to fall back to the mock store.",
       );
     }
-    return null;
+    throw new Error(
+      "Studio is not configured: STUDIO_DATA_BACKEND=supabase but the Supabase URL/key are missing. " +
+        "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, or unset STUDIO_DATA_BACKEND for local mock mode.",
+    );
   }
   return client;
 }
@@ -83,6 +107,8 @@ interface JobRow {
   /** Migration 0005 (authored, not yet applied) — absent on the live DB until it lands. */
   scene_id?: string | null;
   claimed_by: string | null;
+  /** Migration 0008 — optimistic-concurrency counter. */
+  revision?: number | null;
   status_note: string | null;
   created_at: string;
   channels: { slug: string } | { slug: string }[] | null;
@@ -202,6 +228,7 @@ function toJob(row: JobRow, factKeys: string[]): Job {
     packageInfo: toPackageInfo(row.package),
     sceneId: isSceneId(row.scene_id) ? row.scene_id : DEFAULT_SCENE_ID,
     claimedBy: row.claimed_by,
+    revision: row.revision ?? undefined,
     createdAt: row.created_at.slice(0, 10),
     statusNote: row.status_note ?? undefined,
   };
@@ -357,11 +384,21 @@ interface JobWriteRow {
   status: Job["status"];
 }
 
+export type DecisionResult =
+  | { ok: true; status: string; contentHash: string }
+  | { ok: false; error: string };
+
 /**
- * Records an approval (decided_by = the caller's profile id, enforced again
- * by RLS) and applies the same status transition as the mock actions.
- * Returns false when the job does not exist or no user id was supplied —
- * an approval must never be recorded without a real decider.
+ * Records an approval through the record_decision() RPC (migration 0008).
+ *
+ * ALL of the tap rules now live in the database, in one transaction: the
+ * caller must own the job; Tap 1 requires a non-empty script and at least
+ * one linked fact; Tap 2 requires a package with captions ready, a current
+ * Tap 1, and a release manifest bound to the current hashes; the approval
+ * insert and the job status change commit or roll back together. The
+ * result is RETURNED, never swallowed — callers must surface `error` to
+ * the user (the Nov 23 "dead tap" confusion is the scar this replaces).
+ * decided_by inside the RPC is auth.uid() of the caller's session.
  */
 export async function sbRecordDecision(
   client: SupabaseClient,
@@ -369,52 +406,84 @@ export async function sbRecordDecision(
   stage: ApprovalStage,
   decision: ApprovalDecision,
   note: string,
+): Promise<DecisionResult> {
+  const { data, error } = await client.rpc("record_decision", {
+    p_job_slug: jobSlug,
+    p_stage: stage,
+    p_decision: decision,
+    p_note: note,
+  });
+  if (error) return { ok: false, error: error.message };
+  const result = (data ?? {}) as { status?: string; content_hash?: string };
+  return { ok: true, status: result.status ?? "", contentHash: result.content_hash ?? "" };
+}
+
+export type ManifestResult = { ok: true; manifestHash: string } | { ok: false; error: string };
+
+/**
+ * Ensures a release manifest exists for the job's CURRENT script+package
+ * hashes (lib/release-manifest.ts), creating it from the file hashes the
+ * execution plane recorded in the package jsonb extras when missing.
+ * Tap 2 (record_decision) refuses approval without one. Idempotent: an
+ * existing manifest for the same content is returned as-is; manifests are
+ * immutable, so changed files simply produce a new manifest row.
+ */
+export async function sbEnsureReleaseManifest(
+  client: SupabaseClient,
+  jobSlug: string,
   decidedByUserId: string,
-): Promise<boolean> {
+): Promise<ManifestResult> {
   const { data } = await client
     .from("jobs")
-    .select("id, script_text, package, status")
+    .select("id, script_text, package")
     .eq("slug", jobSlug)
     .maybeSingle();
-  if (!data) return false;
+  if (!data) return { ok: false, error: `Job ${jobSlug} not found.` };
   const job = data as unknown as JobWriteRow;
 
   const pkg = toPackageInfo(job.package);
-  const contentHash =
-    stage === "script"
-      ? contentHashForScript(job.script_text)
-      : pkg
-        ? contentHashForPackage(pkg)
-        : contentHashForScript(""); // null package → hash of "" (spec §4.4)
+  if (!pkg) return { ok: false, error: "Job has no package — there is nothing to bind a release manifest to." };
 
-  const { error: insertError } = await client.from("approvals").insert({
+  const manifest = buildReleaseManifest(
+    { id: jobSlug, scriptText: job.script_text },
+    pkg,
+    job.package,
+  );
+  if (manifest.files.length === 0) {
+    return {
+      ok: false,
+      error:
+        "No finished-file hashes are recorded on this package, so no release manifest can be built. " +
+        "The execution plane must record the export file hashes (video, captions, cover, QC report) on the package before Tap 2.",
+    };
+  }
+  const hash = manifestHash(manifest);
+
+  const { data: existing } = await client
+    .from("release_manifests")
+    .select("manifest_hash")
+    .eq("job_id", job.id)
+    .eq("manifest_hash", hash)
+    .maybeSingle();
+  if (existing) return { ok: true, manifestHash: hash };
+
+  const { error: insertError } = await client.from("release_manifests").insert({
     job_id: job.id,
-    stage,
-    content_hash: contentHash,
-    decision,
-    decided_by: decidedByUserId,
-    note: note || null,
+    version: manifest.version,
+    manifest: {
+      version: manifest.version,
+      jobSlug: manifest.jobSlug,
+      scriptHash: manifest.scriptHash,
+      packageHash: manifest.packageHash,
+      files: manifest.files,
+    },
+    manifest_hash: hash,
+    script_hash: manifest.scriptHash,
+    package_hash: manifest.packageHash,
+    created_by: decidedByUserId,
   });
-  if (insertError) return false;
-
-  const status =
-    decision === "approved"
-      ? stage === "script"
-        ? "script_approved"
-        : "package_approved"
-      : "changes_requested";
-  const statusNote =
-    decision === "approved"
-      ? stage === "script"
-        ? "Script approved (Tap 1) — cleared for render by the execution plane."
-        : "Package approved (Tap 2) — cleared for posting (manual, Phase 1)."
-      : `${stage === "script" ? "Script" : "Package"} changes requested: ${note || "(no note)"}`;
-
-  const { error: updateError } = await client
-    .from("jobs")
-    .update({ status, status_note: statusNote })
-    .eq("id", job.id);
-  return !updateError;
+  if (insertError) return { ok: false, error: `Release manifest could not be recorded: ${insertError.message}` };
+  return { ok: true, manifestHash: hash };
 }
 
 /**

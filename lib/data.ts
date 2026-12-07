@@ -28,11 +28,12 @@ import type {
 /**
  * Data-access module — the ONLY way pages read studio data.
  *
- * Dispatcher: when STUDIO_DATA_BACKEND === "supabase" and a Supabase client
- * can be created, reads go to Supabase (lib/supabase-data.ts, schema in
- * supabase/migrations/0001 + 0002); otherwise they read the in-memory mock
- * store (lib/store.ts). If supabase was requested but is unconfigured, the
- * mock is used and a warning is logged (once) by getSupabaseBackend().
+ * Dispatcher: when STUDIO_DATA_BACKEND === "supabase", reads go to
+ * Supabase (lib/supabase-data.ts, schema in supabase/migrations/0001 +
+ * 0002) — and if Supabase is unconfigured in that mode, reads throw a
+ * hard configuration error instead of silently serving mock data (see
+ * getSupabaseBackend). Otherwise they read the in-memory mock store
+ * (lib/store.ts).
  *
  * All DB-touching functions are async. The two hash helpers stay
  * synchronous — they are pure functions of the job already in hand.

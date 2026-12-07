@@ -41,6 +41,7 @@
  */
 
 import type { Approval, Fact, Job } from "../types";
+import { contentHashForScript } from "../hash";
 import { getLlmClient } from "./llm";
 import type { AgentId } from "./registry";
 import { getAgent } from "./registry";
@@ -136,6 +137,17 @@ export interface SpecialistInvocationResult {
 }
 
 /**
+ * Stamp a draft with the job state it was generated against (migration
+ * 0008): apply_agent_draft() refuses the write-back if the script hash or
+ * revision has since moved, so a concurrent approval/edit surfaces as a
+ * conflict instead of being silently overwritten.
+ */
+function stampDraftBase(job: Job, draft: SpecialistDraft) {
+  draft.baseScriptHash = contentHashForScript(job.scriptText);
+  draft.baseRevision = job.revision;
+}
+
+/**
  * Invoke the job kind's script specialist and write the outcome back.
  * Never touches approvals; never moves job status (the caller routes a
  * persisted draft to script_review through the data layer).
@@ -154,6 +166,7 @@ export async function invokeScriptSpecialist(
   const guard = draftingGuard(job, approvals);
   if (!guard.ok) {
     const outcome = blockedOutcome(agentId, job, guard.reason, startedAt, llm);
+    stampDraftBase(job, outcome.draft);
     const persist = await persistDraft(outcome.draft, outcome.run);
     return {
       kind: "refused",
@@ -168,6 +181,7 @@ export async function invokeScriptSpecialist(
   }
 
   const outcome = await draftForJob(job, facts, { ...options, llm });
+  stampDraftBase(job, outcome.draft);
   const persist = await persistDraft(outcome.draft, outcome.run);
   return {
     kind: outcome.draft.status,

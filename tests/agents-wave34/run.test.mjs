@@ -137,7 +137,7 @@ check("narration estimate 3901 chars", estimateNarrationCredits(3901), 3);
   const job = fixtureJob({});
   const outcome = planProduction(job, [approval(job.id, "script", contentHashForScript(job.scriptText))], { startedAt: NOW });
   check("current Tap 1 → ready", outcome.status, "ready");
-  check("plan voice locked", outcome.output.voice, "Jawaid Muhammad — Fresh Nov 5");
+  check("plan voice locked", outcome.output.voice, "Jawaid Muhammad — Energetic Dec 6");
   check("plan avatar locked", outcome.output.avatar, "Jawaid Muhammad");
   check("plan authMode", outcome.output.authMode, "oauth_plan");
   check("plan segments", outcome.output.segments.map((s) => s.kind), ["avatar", "narration", "avatar"]);
@@ -275,7 +275,11 @@ console.log("(d) Publishing — pack building + freshness gate:");
 
 {
   const job = fixtureJob({ status: "package_approved", packageInfo: PKG });
-  const outcome = buildPostingPack(job, [approval(job.id, "package", contentHashForPackage(PKG))], { startedAt: NOW });
+  const outcome = buildPostingPack(
+    job,
+    [approval(job.id, "script", contentHashForScript(job.scriptText)), approval(job.id, "package", contentHashForPackage(PKG))],
+    { startedAt: NOW },
+  );
   check("current Tap 2 → ready", outcome.status, "ready");
   check("training playlist", outcome.output.playlist, "Product Training");
   check("training route = Desk", outcome.output.postingRoute, "social_media_desk");
@@ -285,14 +289,29 @@ console.log("(d) Publishing — pack building + freshness gate:");
 }
 {
   const job = fixtureJob({ status: "package_approved", packageInfo: PKG, kind: "promo" });
-  const outcome = buildPostingPack(job, [approval(job.id, "package", contentHashForPackage(PKG))], { startedAt: NOW });
+  const outcome = buildPostingPack(
+    job,
+    [approval(job.id, "script", contentHashForScript(job.scriptText)), approval(job.id, "package", contentHashForPackage(PKG))],
+    { startedAt: NOW },
+  );
   check("promo playlist", outcome.output.playlist, "Nexvar Lab Updates");
   check("promo route = ready-to-post pack", outcome.output.postingRoute, "ready_to_post_pack");
 }
 {
+  // Arena (Dec 7, 2026): a current Tap 2 must NOT rescue a void Tap 1.
+  const job = fixtureJob({ status: "package_approved", packageInfo: PKG });
+  const outcome = buildPostingPack(job, [approval(job.id, "package", contentHashForPackage(PKG))], { startedAt: NOW });
+  check("current Tap 2 + no Tap 1 → blocked", outcome.status, "blocked");
+  checkTrue("reason names Tap 1", outcome.blockedReason.includes("Tap 1 is missing or void"));
+}
+{
   const job = fixtureJob({ status: "package_approved", packageInfo: PKG });
   const old = approval(job.id, "package", contentHashForPackage(PKG), "2026-11-01T10:00:00-06:00");
-  const outcome = buildPostingPack(job, [old], { startedAt: NOW });
+  const outcome = buildPostingPack(
+    job,
+    [approval(job.id, "script", contentHashForScript(job.scriptText)), old],
+    { startedAt: NOW },
+  );
   check("Tap 2 aged 23 days → freshness block", outcome.status, "blocked");
   checkTrue("reason names the freshness rule", outcome.blockedReason.includes("Freshness recheck"));
 }

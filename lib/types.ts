@@ -115,6 +115,14 @@ export interface Job {
   claimedBy: string | null;
   createdAt: string; // ISO date
   statusNote?: string;
+  /**
+   * Optimistic-concurrency counter (DB: jobs.revision, migration 0008).
+   * Bumped by record_decision() and apply_agent_draft() on every content
+   * or status write; agent drafts carry the revision they were generated
+   * against so a stale write-back conflicts instead of overwriting.
+   * Absent in the mock store, which is single-process by construction.
+   */
+  revision?: number;
 }
 
 /** A recorded approval tap. Valid only while contentHash matches current content. */

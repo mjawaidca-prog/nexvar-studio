@@ -23,10 +23,10 @@ export default async function ScriptReviewPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ run?: string }>;
+  searchParams: Promise<{ run?: string; error?: string }>;
 }) {
   const { id } = await params;
-  const { run } = await searchParams;
+  const { run, error } = await searchParams;
   const job = await getJob(id);
   if (!job) notFound();
 
@@ -44,6 +44,12 @@ export default async function ScriptReviewPage({
       <p className="meta">
         <Link href={`/jobs/${job.id}`}>← {job.title}</Link>
       </p>
+
+      {error && (
+        <div className="card" role="alert" style={{ marginBottom: 16, borderColor: "#b3261e", color: "#b3261e" }}>
+          <strong>Decision not recorded.</strong> {error}
+        </div>
+      )}
 
       <StudioShell navigation={STUDIO_NAV} active="pipeline" creditEntries={creditEntries}>
         <ScriptReviewClient job={job} facts={facts} approvalState={state} />

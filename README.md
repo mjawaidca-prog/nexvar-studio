@@ -6,23 +6,20 @@ video production — the CloneIQ-style control panel that sits on top of the
 production pipeline Ren already runs by hand (see
 `~/workspace/video-production/STUDIO-COMPLETION-PLAN.md`).
 
-**Status: wired and ready, awaiting project keys + deploy.** The go-live
-program has landed in code: a Supabase data layer sits behind the
-`STUDIO_DATA_BACKEND` flag (the in-memory mock remains the no-keys fallback),
-sign-in is real Supabase Auth (magic-link by default; password by config),
-and content hashing is SHA-256 with app ↔ SQL parity. Production seed data
-and acceptance fixtures live under `supabase/seeds/`, and the step-by-step
-operator path is `GO-LIVE-RUNBOOK.md`.
-
-**Nothing is deployed yet.** The Supabase project **exists** (created
-Nov 10, 2026: **"nexvar-studio"**, ref `fjihuucawmqyosxrxvee`, region
-ca-central-1 / Canada Central, Free plan, Healthy; API URL
-`https://fjihuucawmqyosxrxvee.supabase.co`) — but its **API keys are not yet
-retrieved**: the publishable (anon) key and the secret key live in the
-project's Settings → API page, and Ren will fetch them through the browser
-and place them in the env file as a separate step. With no keys configured
-the app still runs exactly as the local scaffold did — mock data, no spend.
-Nothing here spends HeyGen credits or posts anything.
+**Status: LIVE** (deployed Nov 11, 2026; this section updated Dec 7, 2026 —
+the original "not deployed / keys not retrieved" text was stale). The app
+runs in production at https://nexvar-studio.nexvarlab.com on Vercel with
+`STUDIO_DATA_BACKEND=supabase` against the Supabase project
+**"nexvar-studio"** (ref `fjihuucawmqyosxrxvee`, ca-central-1, Free plan;
+API URL `https://fjihuucawmqyosxrxvee.supabase.co`). Sign-in is real
+Supabase Auth (magic-link by default; password by config), content hashing
+is SHA-256 with app ↔ SQL parity, and migrations 0001–0008 are applied to
+the live database. The in-memory mock remains available for local dev
+only — in a production runtime the data layer FAILS CLOSED without
+Supabase config unless `STUDIO_ALLOW_MOCK=1` is set explicitly (Arena
+hardening, Dec 7, 2026; see `ARENA-FIXES-QUICK-2026-12-07.md` and
+migration 0008). Production seed data and acceptance fixtures live under
+`supabase/seeds/`; the operator path is `GO-LIVE-RUNBOOK.md`.
 
 ## The split: control plane vs execution plane
 
@@ -126,40 +123,30 @@ under `supabase/seeds/`.
 | Supabase schema | **Authored** — `supabase/migrations/`; target project created Nov 10, 2026 (`nexvar-studio`, ca-central-1); migrations applied per runbook (see Remaining steps) |
 | Production seed + acceptance fixtures | **Authored** — under `supabase/seeds/`; loaded after migrations, exercised in the acceptance session (runbook Section 3) |
 | HeyGen rendering from the app | Not wired — renders stay in Ren's sessions (execution plane) |
-| Deployment | **Not deployed** — `vercel.json` is ready; awaiting keys + Muhammad's Vercel Pro tap |
+| Deployment | **Live** — Vercel (Hobby), custom domain nexvar-studio.nexvarlab.com, Supabase backend, migrations 0001–0008 applied |
 
-## Remaining steps to go live (in order)
+## Go-live history & what remains
 
-The full operator path, with exact clicks and checks, is
-**`GO-LIVE-RUNBOOK.md`** — follow it; this is only the outline.
+Go-live completed Nov 11, 2026 (the step-by-step record is
+`GO-LIVE-RUNBOOK.md`): Supabase project created Nov 10, 2026, keys
+retrieved and set in Vercel, Section 3 acceptance session passed, and real
+episodes have flowed end-to-end through the live app since (Episode 7,
+S1-X2 Loans, Hero Promo, the Agentic AI series). Known standing items:
 
-1. **Supabase project — CREATED** (Nov 10, 2026): "nexvar-studio", ref
-   `fjihuucawmqyosxrxvee`, ca-central-1 (Canada Central), Free plan,
-   Healthy (note: Free pauses when idle off-season; Pro is $25/mo if that
-   ever bites). Apply the migrations in `supabase/migrations/`, then load
-   the production seed + acceptance fixtures from `supabase/seeds/`.
-2. **Retrieve the keys, then paste them into env** — the publishable
-   (anon) key and the secret key are **not yet retrieved**; they live in
-   the project's **Settings → API** page, and Ren fetches them through the
-   browser and places them as a separate step (pure config). Then set
-   `NEXT_PUBLIC_SUPABASE_URL` (already recorded in `.env.example`),
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`
-   locally in `.env.local` and in Vercel for the deployment. Set
-   `STUDIO_DATA_BACKEND=supabase`, `NEXT_PUBLIC_SITE_URL` to the deployed
-   origin, and register that origin as an allowed Auth redirect URL.
-3. **Vercel Pro — Muhammad's tap.** ⚠️ **Vercel Hobby is non-commercial**:
-   a monetised channel needs **Vercel Pro (~$20/mo)**. That purchase is
-   **Muhammad's decision** — nothing to buy until he says go.
-4. **Deploy** to Vercel (`vercel.json` already pins framework `nextjs`;
-   all other settings are Vercel's Next.js defaults).
-5. **Section 3 acceptance session** — run the acceptance fixtures from
-   `supabase/seeds/` against the live deployment per `GO-LIVE-RUNBOOK.md`
-   Section 3: sign-in (magic link), hash-parity check, both approval taps,
-   VOID-on-edit, captions gate, and ledger balance.
-6. **Episode 1 through the live app** — Phase 1 exit: one real episode
-   flows end-to-end through the deployed app — facts → script tap →
-   render → package tap → posted — with its cost visible in the ledger.
-   (Episode 7 already did this by hand; the app run is the formality.)
+- ⚠️ **Vercel Hobby is non-commercial**: a monetised channel needs
+  **Vercel Pro (~$20/mo)** — Muhammad's decision, still open.
+- Supabase Free pauses when idle off-season; Pro is $25/mo if that bites.
+- Supabase Auth still uses the built-in email sender (magic-link rate
+  limits); the Brevo custom-SMTP fix is planned, not done.
+- **Dec 7, 2026 Arena hardening** (migrations 0007 + 0008): live RLS
+  tightened (agent_runs stub policy replaced, profile role self-assignment
+  closed, global-fact writes owner-only); the two taps are enforced by the
+  transactional `record_decision()` RPC; worker write-back is the atomic
+  `apply_agent_draft()` RPC with revision/hash guards; Tap 2 additionally
+  requires an immutable release manifest of the finished file hashes
+  (`lib/release-manifest.ts`). CI (lint + typecheck + tests + build) runs
+  on GitHub Actions; framework versions are pinned and the Node engine is
+  declared in `package.json`.
 
 Later phases per the blueprint: Brain (retrieval + style profile), Shorts +
 Caption agents, Clones module, thumbnail/quiz agents, posting automation.
