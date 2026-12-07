@@ -1,0 +1,29 @@
+# Nexvar Studio CI (Arena housekeeping, Dec 7, 2026).
+# Every push / PR: lint, typecheck, the plain-node test suites, and a
+# production build. The build runs in explicit mock mode
+# (STUDIO_ALLOW_MOCK=1): the app fails closed when a production runtime
+# has neither Supabase config nor an explicit mock opt-in (migration
+# 0008-era hardening in lib/supabase-data.ts), and CI has no live keys.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      STUDIO_ALLOW_MOCK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
