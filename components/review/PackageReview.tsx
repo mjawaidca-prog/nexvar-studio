@@ -26,7 +26,7 @@ const qcStyles = {
 export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onRequestChanges }: Props) {
   const info = job.packageInfo;
   if (info === null) {
-    return <section aria-label="Package Review" className={cn("studio-ui p-4 text-[#F3F5F7]", studioSurface)}>
+    return <section aria-label="Package Review" className={cn("studio-ui p-4 text-[#19243a]", studioSurface)}>
       <h1 className={panelTitle}>Package Review</h1><p className={bodyCopy}>The package is unavailable. No approval can be saved.</p>
     </section>;
   }
@@ -39,7 +39,7 @@ export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onR
       : "Resolve all " + failed + " failed QC checks before approving."] : []),
   ];
 
-  return <div className="studio-ui min-w-0 space-y-5 text-[#F3F5F7]">
+  return <div className="studio-ui min-w-0 space-y-5 text-[#19243a]">
     <header><p className={cn(bodyCopy, "m-0 font-semibold")}>Package Review</p>
       <h1 className="m-0 text-2xl font-semibold wrap-anywhere">{job.title}</h1></header>
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -61,20 +61,20 @@ export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onR
         )}
         <h2 className={cn(panelTitle, "wrap-anywhere")}>{info.title}</h2>
         <p className={cn(bodyCopy, "m-0 whitespace-pre-wrap wrap-anywhere")}>{info.description}</p>
-        <dl className="m-0 grid gap-3 border-t border-[#39465a] pt-4 text-sm sm:grid-cols-3">
-          <div><dt className="text-[#c5cdda]">Duration</dt><dd className="m-0 mt-1 tabular-nums">{info.durationLabel}</dd></div>
-          <div><dt className="text-[#c5cdda]">Captions</dt><dd className="m-0 mt-1">
+        <dl className="m-0 grid gap-3 border-t border-[#dfe4ec] pt-4 text-sm sm:grid-cols-3">
+          <div><dt className="text-[#53617a]">Duration</dt><dd className="m-0 mt-1 tabular-nums">{info.durationLabel}</dd></div>
+          <div><dt className="text-[#53617a]">Captions</dt><dd className="m-0 mt-1">
             <StudioBadge tone={missingCaptions ? "amber" : "green"}>{missingCaptions ? "Captions missing" : "Captions ready"}</StudioBadge>
           </dd></div>
-          <div><dt className="text-[#c5cdda]">Credit cost</dt><dd className="m-0 mt-1 tabular-nums">
-            {formatCredits(info.creditCost)} credits <span className="block whitespace-pre-wrap wrap-anywhere text-[#c5cdda]">{info.creditBreakdown}</span>
+          <div><dt className="text-[#53617a]">Credit cost</dt><dd className="m-0 mt-1 tabular-nums">
+            {formatCredits(info.creditCost)} credits <span className="block whitespace-pre-wrap wrap-anywhere text-[#53617a]">{info.creditBreakdown}</span>
           </dd></div>
         </dl>
       </section>
       <div className="contents xl:block xl:min-w-0 xl:space-y-5">
       <section aria-label="Quality control" className={cn(studioSurface, "min-w-0 self-start space-y-3 p-4 sm:p-5")}>
         <h2 className={panelTitle}>QC checklist</h2>
-        {qc.length ? <ul className="m-0 list-none divide-y divide-[#39465a] p-0">
+        {qc.length ? <ul className="m-0 list-none divide-y divide-[#dfe4ec] p-0">
           {qc.map((item, index) => {
             const { icon: Icon, label, tone } = qcStyles[item.state];
             return <li key={JSON.stringify([item.label, index])} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">

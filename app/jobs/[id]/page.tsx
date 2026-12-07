@@ -4,6 +4,8 @@ import { setJobScene } from "@/lib/actions";
 import { getApprovalState, getFactsForJob, getJob } from "@/lib/data";
 import { missingRequiredAssets, PRODUCTION_MODE_LABEL } from "@/lib/recorded";
 import { getScene, SCENES } from "@/lib/scenes";
+import { StudioShell } from "@/components/ui/StudioShell";
+import { STUDIO_NAV } from "@/components/ui/studio-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +23,19 @@ export default async function JobDetailPage({
   const packageState = await getApprovalState(job, "package");
 
   return (
-    <>
+    <StudioShell navigation={STUDIO_NAV} active="inbox">
       <p className="meta">
         <Link href="/inbox">← Production Inbox</Link>
       </p>
       <h1>{job.title}</h1>
       <p className="sub">{job.scriptSummary}</p>
+      {job.sourceIdeaId && (
+        <p className="meta">
+          Origin: created from a{" "}
+          <Link href="/research">Research Desk idea</Link> — its claims are unverified until
+          checked against the Fact Registry in this job&apos;s flow.
+        </p>
+      )}
 
       <div className="stat-grid">
         <div className="stat">
@@ -187,6 +196,6 @@ export default async function JobDetailPage({
           </div>
         ))}
       </div>
-    </>
+    </StudioShell>
   );
 }

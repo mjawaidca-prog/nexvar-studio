@@ -109,6 +109,8 @@ interface JobRow {
   claimed_by: string | null;
   /** Migration 0008 — optimistic-concurrency counter. */
   revision?: number | null;
+  /** Migration 0009 — Research Desk provenance (idea this job came from). */
+  source_idea_id?: string | null;
   status_note: string | null;
   created_at: string;
   channels: { slug: string } | { slug: string }[] | null;
@@ -229,6 +231,7 @@ function toJob(row: JobRow, factKeys: string[]): Job {
     sceneId: isSceneId(row.scene_id) ? row.scene_id : DEFAULT_SCENE_ID,
     claimedBy: row.claimed_by,
     revision: row.revision ?? undefined,
+    sourceIdeaId: row.source_idea_id ?? null,
     createdAt: row.created_at.slice(0, 10),
     statusNote: row.status_note ?? undefined,
   };

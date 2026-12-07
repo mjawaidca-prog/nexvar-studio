@@ -244,6 +244,36 @@ function makeDefaultStubHandler(quizSolver: "agree" | "disagree", memory: { quiz
       return JSON.stringify(answers);
     }
 
+    if (req.purpose === "reference-analysis") {
+      // Research Desk fixture (lib/agents/research.ts): deterministic,
+      // clearly-labelled structural analysis + one idea proposal.
+      const titleM = /REFERENCE TITLE: (.+)/.exec(userText);
+      const areaM = /RESEARCH AREA: (.+)/.exec(userText);
+      const refTitle = titleM?.[1]?.trim() ?? "(unknown reference)";
+      const area = areaM?.[1]?.trim() ?? "the configured area";
+      return JSON.stringify({
+        summary: `[STUB] Fixture structural analysis of "${refTitle}" for ${area}.`,
+        hook: { text: "[STUB] Opens on the audience's pain in the first seconds.", evidence: "fixture" },
+        problem: { text: "[STUB] Names one concrete problem the audience recognises.", evidence: "fixture" },
+        development: { text: "[STUB] Develops the point in small, ordered steps.", evidence: "fixture" },
+        cta: { text: "[STUB] Closes with one clear next step for the viewer.", evidence: "fixture" },
+        formatNotes: "[STUB] Fixture format note — short vertical explainer pacing.",
+        relevance: `[STUB] Fixture relevance note for ${area}.`,
+        adaptationAngles: ["[STUB] Reframe the structure around a Canadian example from the Fact Registry."],
+        limitations: "Stub analysis: produced by the deterministic fixture because no LLM API key is configured. Not a real analysis.",
+        confidence: "low",
+        ideas: [
+          {
+            title: `[STUB] Fixture idea from "${refTitle}"`,
+            rationale: "[STUB] Fixture rationale — the structure looked reusable for the configured audience.",
+            suggestedHook: "[STUB] Fixture hook angle, written fresh for Muhammad's audience.",
+            outline: "1. Pain-first hook\n2. The verified point, plainly\n3. One clear next step",
+            format: "short",
+          },
+        ],
+      });
+    }
+
     // Generic script-draft fixture (lesson / shorts / promo).
     const fact = firstFactFromPrompt(userText);
     const title = jobTitleFromPrompt(userText);

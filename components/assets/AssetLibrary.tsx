@@ -47,7 +47,7 @@ function JobRecordings({ job, onOpenJob }: { job: Job; onOpenJob: Props["onOpenJ
         </StudioButton>
       </header>
 
-      <ul className="m-0 list-none divide-y divide-[#39465a] border-t border-[#39465a] p-0">
+      <ul className="m-0 list-none divide-y divide-[#dfe4ec] border-t border-[#dfe4ec] p-0">
         {job.inputAssets.map((asset) => (
           <li
             key={asset.id}
@@ -87,7 +87,7 @@ export function AssetLibrary({ jobs, onOpenJob }: Props) {
   }
 
   return (
-    <div className="studio-ui min-w-0 space-y-4 text-[#F3F5F7]">
+    <div className="studio-ui min-w-0 space-y-4 text-[#19243a]">
       <header>
         <h1 className="m-0 text-2xl font-semibold">Asset Library</h1>
         <p className={cn(bodyCopy, "m-0 mt-1 tabular-nums")}>

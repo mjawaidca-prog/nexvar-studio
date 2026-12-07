@@ -123,6 +123,12 @@ export interface Job {
    * Absent in the mock store, which is single-process by construction.
    */
   revision?: number;
+  /**
+   * Research Desk provenance (DB: jobs.source_idea_id, migration 0009):
+   * the research_ideas row this job was created from, or null for jobs
+   * that did not come from the Research Desk.
+   */
+  sourceIdeaId?: string | null;
 }
 
 /** A recorded approval tap. Valid only while contentHash matches current content. */
@@ -168,4 +174,169 @@ export interface ApprovalState {
   voided: boolean;
   /** Hash of the content as it stands right now. */
   currentHash: string;
+}
+
+// ---------------------------------------------------------------------------
+// Research Desk (migration 0009; combined Phase 1 brief §3)
+// ---------------------------------------------------------------------------
+
+export type ResearchRunState = "queued" | "running" | "completed" | "failed" | "partial";
+export type ResearchReferenceStatus = "pending" | "analyzed" | "failed";
+export type ResearchIdeaStatus = "proposed" | "saved" | "dismissed" | "job_created";
+export type ResearchIdeaFormat = "short" | "lesson" | "training" | "promo";
+export type InputCoverage = "metadata_only" | "notes" | "transcript_excerpt" | "full_transcript";
+
+export interface ResearchConfig {
+  id: string;
+  channelSlug: string | null;
+  area: string;
+  audience: string;
+  topicTerms: string[];
+  exclusions: string[];
+  maxIdeas: number;
+  enabled: boolean;
+  /** Schedule stays off until the owner approves activation separately. */
+  scheduleEnabled: boolean;
+  scheduleLocalTime: string; // "HH:MM" local
+  scheduleTimezone: string; // IANA, e.g. "America/Edmonton"
+}
+
+export interface ResearchRun {
+  id: string;
+  configId: string;
+  trigger: "manual" | "scheduled";
+  state: ResearchRunState;
+  workerId: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  sourcesProcessed: number;
+  ideasProduced: number;
+  errorSummary: string | null;
+  workerVersion: string | null;
+  createdAt: string;
+}
+
+/** Metrics as OBSERVED at a timestamp; absent fields are unknown, never 0. */
+export interface ReferenceMetrics {
+  views?: number;
+  likes?: number;
+  comments?: number;
+  observedAt?: string;
+}
+
+export interface ResearchReference {
+  id: string;
+  configId: string | null;
+  runId: string | null;
+  sourceUrl: string;
+  platform: string;
+  title: string | null;
+  creator: string | null;
+  publishedAt: string | null;
+  retrievedAt: string;
+  obtainedVia: "manual" | "youtube_research" | "operator";
+  /** Owner/operator-supplied text only — a link alone is never a transcript. */
+  transcriptText: string | null;
+  transcriptProvenance: "owner_supplied" | "public_captions" | "operator_excerpt" | "none";
+  metrics: ReferenceMetrics | null;
+  accessibility: "accessible" | "inaccessible" | "unknown";
+  ownerNotes: string;
+  tags: string[];
+  status: ResearchReferenceStatus;
+  createdAt: string;
+}
+
+export interface AnalysisSection {
+  text: string;
+  evidence?: string;
+}
+
+export interface ReferenceAnalysis {
+  id: string;
+  referenceId: string;
+  version: number;
+  status: "completed" | "failed" | "unconfigured";
+  inputCoverage: InputCoverage;
+  summary: string | null;
+  hook: AnalysisSection | null;
+  problem: AnalysisSection | null;
+  development: AnalysisSection | null;
+  cta: AnalysisSection | null;
+  formatNotes: string | null;
+  relevance: string | null;
+  adaptationAngles: string[];
+  limitations: string | null;
+  confidence: "low" | "medium" | "high" | null;
+  provider: string | null;
+  model: string | null;
+  promptVersion: string | null;
+  /** True when the deterministic stub produced this — never a real model. */
+  stub: boolean;
+  createdAt: string;
+}
+
+export interface ResearchIdea {
+  id: string;
+  configId: string | null;
+  runId: string | null;
+  referenceId: string | null;
+  analysisId: string | null;
+  channelSlug: string | null;
+  title: string;
+  rationale: string;
+  suggestedHook: string;
+  outline: string;
+  format: ResearchIdeaFormat;
+  /** Display state only: claims are unverified until checked in the job flow. */
+  claimsStatus: "unverified" | "checked";
+  status: ResearchIdeaStatus;
+  decisionReason: string | null;
+  decidedAt: string | null;
+  /** App job id (slug) once created — at most one job per idea. */
+  createdJobId: string | null;
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Prompt Library (migration 0009; brief §12)
+// ---------------------------------------------------------------------------
+
+export interface PromptInput {
+  name: string;
+  description: string;
+  required: boolean;
+}
+
+export interface PromptTemplate {
+  id: string;
+  title: string;
+  category: string;
+  /** What the template is for, in one or two sentences. */
+  description: string;
+  body: string;
+  inputs: PromptInput[];
+  tags: string[];
+  /**
+   * Disclosure flag: true means USING this template sends content to a
+   * model. The library itself never invokes anything (brief §12).
+   */
+  sendsToModel: boolean;
+  currentVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PromptTemplateVersion {
+  id: string;
+  templateId: string;
+  version: number;
+  title: string;
+  category: string;
+  description: string;
+  body: string;
+  inputs: PromptInput[];
+  tags: string[];
+  sendsToModel: boolean;
+  editedBy: string;
+  createdAt: string;
 }

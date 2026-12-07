@@ -1,0 +1,217 @@
+{
+  "tables": [
+    "agent_runs",
+    "approvals",
+    "channels",
+    "credit_ledger",
+    "facts",
+    "job_facts",
+    "jobs",
+    "profiles",
+    "release_manifests",
+    "subscription_periods"
+  ],
+  "policies": [
+    {
+      "cmd": "ALL",
+      "check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "roles": [
+        "public"
+      ],
+      "table": "agent_runs",
+      "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "policy": "agent_runs: owner all"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "((decided_by = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = approvals.job_id) AND (c.owner_id = auth.uid())))))",
+      "roles": [
+        "public"
+      ],
+      "table": "approvals",
+      "using": null,
+      "policy": "approvals: insert own decision on owned job"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "approvals",
+      "using": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = approvals.job_id) AND (c.owner_id = auth.uid()))))",
+      "policy": "approvals: select via owned job"
+    },
+    {
+      "cmd": "ALL",
+      "check": "(owner_id = auth.uid())",
+      "roles": [
+        "public"
+      ],
+      "table": "channels",
+      "using": "(owner_id = auth.uid())",
+      "policy": "channels: owner all"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "roles": [
+        "public"
+      ],
+      "table": "credit_ledger",
+      "using": null,
+      "policy": "credit_ledger: owner insert"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "credit_ledger",
+      "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "policy": "credit_ledger: owner select"
+    },
+    {
+      "cmd": "DELETE",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "facts",
+      "using": "(((channel_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid()))))) OR ((channel_id IS NULL) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))))",
+      "policy": "facts: delete owned or owner-global"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "(((channel_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid()))))) OR ((channel_id IS NULL) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))))",
+      "roles": [
+        "public"
+      ],
+      "table": "facts",
+      "using": null,
+      "policy": "facts: insert owned or owner-global"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "facts",
+      "using": "((channel_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid())))))",
+      "policy": "facts: select global or owned"
+    },
+    {
+      "cmd": "UPDATE",
+      "check": "(((channel_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid()))))) OR ((channel_id IS NULL) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))))",
+      "roles": [
+        "public"
+      ],
+      "table": "facts",
+      "using": "(((channel_id IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = facts.channel_id) AND (c.owner_id = auth.uid()))))) OR ((channel_id IS NULL) AND (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))))",
+      "policy": "facts: update owned or owner-global"
+    },
+    {
+      "cmd": "ALL",
+      "check": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = job_facts.job_id) AND (c.owner_id = auth.uid()))))",
+      "roles": [
+        "public"
+      ],
+      "table": "job_facts",
+      "using": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = job_facts.job_id) AND (c.owner_id = auth.uid()))))",
+      "policy": "job_facts: owned channel all"
+    },
+    {
+      "cmd": "ALL",
+      "check": "(EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = jobs.channel_id) AND (c.owner_id = auth.uid()))))",
+      "roles": [
+        "public"
+      ],
+      "table": "jobs",
+      "using": "(EXISTS ( SELECT 1\n   FROM channels c\n  WHERE ((c.id = jobs.channel_id) AND (c.owner_id = auth.uid()))))",
+      "policy": "jobs: owned channel all"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "(id = auth.uid())",
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": null,
+      "policy": "profiles: insert own"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": "(id = auth.uid())",
+      "policy": "profiles: select own"
+    },
+    {
+      "cmd": "UPDATE",
+      "check": "(id = auth.uid())",
+      "roles": [
+        "public"
+      ],
+      "table": "profiles",
+      "using": "(id = auth.uid())",
+      "policy": "profiles: update own"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "((created_by = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = release_manifests.job_id) AND (c.owner_id = auth.uid())))))",
+      "roles": [
+        "public"
+      ],
+      "table": "release_manifests",
+      "using": null,
+      "policy": "release_manifests: insert own via owned job"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "release_manifests",
+      "using": "(EXISTS ( SELECT 1\n   FROM (jobs j\n     JOIN channels c ON ((c.id = j.channel_id)))\n  WHERE ((j.id = release_manifests.job_id) AND (c.owner_id = auth.uid()))))",
+      "policy": "release_manifests: select via owned job"
+    },
+    {
+      "cmd": "INSERT",
+      "check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "roles": [
+        "public"
+      ],
+      "table": "subscription_periods",
+      "using": null,
+      "policy": "subscription_periods: owner insert"
+    },
+    {
+      "cmd": "SELECT",
+      "check": null,
+      "roles": [
+        "public"
+      ],
+      "table": "subscription_periods",
+      "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "policy": "subscription_periods: owner select"
+    },
+    {
+      "cmd": "UPDATE",
+      "check": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "roles": [
+        "public"
+      ],
+      "table": "subscription_periods",
+      "using": "(EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'owner'::text))))",
+      "policy": "subscription_periods: owner update"
+    }
+  ],
+  "taken_at": "2026-12-07T22:35:14.351752+00:00"
+}

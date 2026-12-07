@@ -123,7 +123,55 @@ under `supabase/seeds/`.
 | Supabase schema | **Authored** — `supabase/migrations/`; target project created Nov 10, 2026 (`nexvar-studio`, ca-central-1); migrations applied per runbook (see Remaining steps) |
 | Production seed + acceptance fixtures | **Authored** — under `supabase/seeds/`; loaded after migrations, exercised in the acceptance session (runbook Section 3) |
 | HeyGen rendering from the app | Not wired — renders stay in Ren's sessions (execution plane) |
-| Deployment | **Live** — Vercel (Hobby), custom domain nexvar-studio.nexvarlab.com, Supabase backend, migrations 0001–0008 applied |
+| Deployment | **Live** — Vercel (Hobby), custom domain nexvar-studio.nexvarlab.com, Supabase backend, migrations 0001–0009 applied |
+
+## Redesign + Research Desk + Prompt Library (Dec 7, 2026)
+
+Built from the combined implementation brief (visual redesign + Phase 1
+Research Desk + Prompt Library), delivered to a **feature branch for
+preview approval** — production merge is Muhammad's separate call.
+
+- **Shell**: navy sidebar (`#101c35`), gold accents, light canvas; all
+  pages (Overview, Inbox, Research Desk, Pipeline, Agents, Prompt
+  Library, Assets, Credit Ledger, job pages) render inside
+  `components/ui/StudioShell.tsx`. The Fact Registry nav item is a
+  non-interactive **Planned** label — no browsing route exists, and the
+  shell never links to an imaginary page.
+- **Overview** (`/`): jobs awaiting Tap 1 / Tap 2, fresh research ideas,
+  production counts, and the credit balance **from the app ledger,
+  labelled as such**. The provider (HeyGen) balance is a separate number
+  observed at the provider; the app never presents its own ledger value
+  as the provider balance.
+- **Research Desk** (`/research`, migration `0009`): three owner-scoped
+  research areas (Canadian tax & accounting, LedgerPro/product training,
+  practical AI education; 6 ideas per run default). Manual URL intake +
+  owner-supplied transcript/notes; SSRF-safe URL validation
+  (`lib/url-safety.ts`); the app **never fetches reference URLs** in this
+  phase. Analysis runs through the existing `lib/agents/llm.ts`
+  abstraction (SenseNova; deterministic stub when unconfigured, badged as
+  such) producing structured Hook / Problem / Development-Twist / CTA +
+  relevance + adaptation angles, with model, prompt version and input
+  coverage recorded. References are inspiration, never fact sources;
+  idea claims stay **unverified** until checked in the job flow.
+  Worker contract: `request_run` / `claim_run` (service-role, lease) /
+  `submit_run_result` / `mark_run_failed` / `create_job_from_idea`
+  (transactional, one job per idea, job starts `queued` with
+  `jobs.source_idea_id` provenance; the worker path cannot create
+  approvals, renders or spend). Runner: `node scripts/research-worker.mjs`
+  (needs `SUPABASE_SERVICE_ROLE_KEY` in the runner's env).
+  **The schedule is DISABLED** (`schedule_enabled=false` on every config;
+  scheduled triggers are refused by `request_run`) until Muhammad
+  approves activation separately. Dismissing an idea deletes the linked
+  reference's transcript (retention rule).
+- **Prompt Library** (`/prompts`, same migration): owner-managed
+  templates with categories/tags, search, declared inputs, an explicit
+  "sends content to a model" flag, and full version history
+  (`prompt_template_versions`). Original Nexvar prompts only. The
+  library is inert: no invocation, approvals, publishing or spend.
+- Verification: `tests/research-desk/` + `tests/prompt-library/` node
+  suites; `tests/research-contract/assert-in-postgres.sql` asserts the
+  RPC/RLS contract against the live database in a rolled-back
+  transaction.
 
 ## Go-live history & what remains
 

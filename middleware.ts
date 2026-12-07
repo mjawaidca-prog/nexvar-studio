@@ -7,9 +7,11 @@ import { NextResponse, type NextRequest } from "next/server";
  * - Refreshes the Supabase session on every matched request (the standard
  *   @supabase/ssr middleware pattern: getUser() revalidates the token and
  *   any rotated cookies are written onto the response).
- * - Unauthenticated requests for /inbox, /jobs/* and /ledger are redirected
- *   to /signin?next=<path>, so the magic-link callback can return the user
- *   to the exact page (e.g. the job) they originally opened.
+ * - Unauthenticated requests for the workspace routes (/inbox, /jobs/*,
+ *   /ledger, /research, /prompts, /agents, /pipeline, /assets and the
+ *   Overview at /) are redirected to /signin?next=<path>, so the
+ *   magic-link callback can return the user to the exact page (e.g. the
+ *   job) they originally opened.
  * - /signin and /auth/* are never protected.
  * - GRACEFUL UNCONFIGURED MODE: when the Supabase env vars are absent,
  *   middleware is a pass-through — no crash, no lockout. The /signin page
@@ -23,9 +25,19 @@ import { NextResponse, type NextRequest } from "next/server";
  *   every data read then fails hard rather than serving mock data.
  */
 
-const PROTECTED_PREFIXES = ["/inbox", "/jobs", "/ledger"];
+const PROTECTED_PREFIXES = [
+  "/inbox",
+  "/jobs",
+  "/ledger",
+  "/research",
+  "/prompts",
+  "/agents",
+  "/pipeline",
+  "/assets",
+];
 
 function isProtectedPath(pathname: string): boolean {
+  if (pathname === "/") return true; // Overview is a workspace page now.
   return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );

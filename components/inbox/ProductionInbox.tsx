@@ -44,9 +44,9 @@ function JobRow({ job, onOpenJob, onParkJob }: Pick<Props, "onOpenJob" | "onPark
   return <li className={cn(studioSurface, "grid min-w-0 gap-3 p-3 sm:grid-cols-[96px_minmax(0,1fr)] xl:grid-cols-[96px_minmax(0,1fr)_auto]")}>
     {cover ? (
       <img src={cover} alt="" loading="lazy" decoding="async"
-        className="aspect-video w-24 rounded-md bg-[#253149] object-cover" />
+        className="aspect-video w-24 rounded-md bg-[#eef2f7] object-cover" />
     ) : (
-      <div aria-hidden="true" className="grid aspect-video w-24 place-items-center rounded-md bg-[#253149] text-[#b3c0d2]">
+      <div aria-hidden="true" className="grid aspect-video w-24 place-items-center rounded-md bg-[#eef2f7] text-[#798398]">
         <ImageOff size={18} />
       </div>
     )}
@@ -57,7 +57,7 @@ function JobRow({ job, onOpenJob, onParkJob }: Pick<Props, "onOpenJob" | "onPark
         <StudioBadge>{PRODUCTION_MODE_LABEL[job.productionMode]}</StudioBadge>
         <span className="tabular-nums">Created <StudioDate value={job.createdAt} /></span>
       </div>
-      {note && <div className="mt-3 flex items-start gap-2 rounded-md border border-[#9b7438] bg-[#3b2c18] p-2 text-sm text-[#ffe0a0]">
+      {note && <div className="mt-3 flex items-start gap-2 rounded-md border border-[#d9b45c] bg-[#fcf4df] p-2 text-sm text-[#856b35]">
         <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <p className="m-0 whitespace-pre-wrap wrap-anywhere"><strong>Blocker: </strong>{note}</p>
       </div>}
@@ -78,7 +78,7 @@ export function ProductionInbox({ jobs, creditEntries, onOpenJob, onParkJob }: P
     { title: "In progress", jobs: other, empty: "No other jobs to show." },
   ];
 
-  return <div className="studio-ui min-w-0 space-y-6 text-[#F3F5F7]">
+  return <div className="studio-ui min-w-0 space-y-6 text-[#19243a]">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <h1 className="m-0 text-2xl font-semibold">Production Inbox</h1>
       <CreditChip creditEntries={creditEntries} />

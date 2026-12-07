@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getApprovals, listJobs } from "@/lib/data";
 import type { JobStatus } from "@/lib/types";
 import { loadBrainFile } from "@/lib/agents/brain-pack";
+import { StudioShell } from "@/components/ui/StudioShell";
+import { STUDIO_NAV } from "@/components/ui/studio-nav";
 import { AGENT_REGISTRY, getAgent, type AgentDefinition } from "@/lib/agents/registry";
 import { routeJob } from "@/lib/agents/routing";
 import { llmProviderSummary } from "@/lib/agents/llm";
@@ -94,8 +96,11 @@ export default async function AgentsPage() {
   const definedCount = states.filter((s) => s.kind === "defined").length;
 
   return (
-    <>
-      <h1>Agents — Stage 3</h1>
+    <StudioShell navigation={STUDIO_NAV} active="agents">
+      <p style={{ margin: 0, fontSize: 10, fontWeight: 800, letterSpacing: "1.5px", textTransform: "uppercase", color: "#b8944b" }}>
+        Studio specialists
+      </p>
+      <h1 style={{ marginTop: 8 }}>Agents — Stage 3</h1>
       <p className="sub">
         The specialised-agent layer, made visible. The Brain routes every job in the queue to the
         right specialist and stops work at Muhammad&apos;s two taps — agents never approve, and the
@@ -162,8 +167,9 @@ export default async function AgentsPage() {
       ))}
 
       <h2 style={{ marginTop: 28 }}>The roster</h2>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" }}>
       {AGENT_REGISTRY.map((agent, i) => (
-        <div className="card" key={agent.id}>
+        <div className="card" key={agent.id} style={{ marginBottom: 0 }}>
           <div className="row spread">
             <h3>{agent.name}</h3>
             <span className="row">
@@ -178,6 +184,7 @@ export default async function AgentsPage() {
           <p className="meta" style={{ margin: 0 }}>Gate: {agent.gateNote}</p>
         </div>
       ))}
+      </div>
 
       <h2 style={{ marginTop: 28 }}>Brain training pack</h2>
       <div className="card">
@@ -196,6 +203,6 @@ export default async function AgentsPage() {
           );
         })}
       </div>
-    </>
+    </StudioShell>
   );
 }
