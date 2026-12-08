@@ -64,10 +64,25 @@ export function PackageReview({ job, videoUrl, approvalState, qc, evidence, onAp
     <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section aria-label="Finished package" className={cn(studioSurface, "min-w-0 self-start space-y-4 p-4 sm:p-5")}>
         {videoUrl ? (
-          <video key={videoUrl} controls playsInline preload="metadata" src={videoUrl} aria-label={"Video preview: " + info.title}
-            className={cn("block max-h-[65dvh] min-h-40 w-full rounded-md bg-black", focusRing)}>
-            Your browser does not support native video playback.
-          </video>
+          <>
+            <video key={videoUrl} controls playsInline preload="metadata" src={videoUrl} aria-label={"Video preview: " + info.title}
+              className={cn("block max-h-[65dvh] min-h-40 w-full rounded-md bg-black", focusRing)}>
+              Your browser does not support native video playback.
+            </video>
+            {evidence?.videoKind === "viewing_copy" && (
+              <p className={cn(bodyCopy, "m-0")}>
+                <strong>Viewing copy</strong> — a compressed preview of the finished export
+                {evidence.videoName ? <> <strong>{evidence.videoName}</strong></> : null}. Tap 2 stands
+                behind the full export hashed into the release manifest, not this copy.
+              </p>
+            )}
+            {evidence?.videoKind === "original" && (
+              <p className={cn(bodyCopy, "m-0")}>
+                <strong>Finished export</strong> — the file playing here is the export itself,
+                identical to the copy hashed into the release manifest.
+              </p>
+            )}
+          </>
         ) : (
           // ADAPTED (integration): Studio's PackageInfo carries no playable
           // media URL (the package jsonb's extra keys are posting metadata,

@@ -90,6 +90,18 @@ check("caption url never presented as the video", evWrongUrl.videoUrl === null);
 const evTop = buildPackageEvidence(pkg, { videoUrl: "https://cdn.example.com/preview.mp4" }, null);
 check("top-level videoUrl extra honoured", evTop.videoUrl === "https://cdn.example.com/preview.mp4");
 
+// 7. Hosted preview fields (migration 0010): default to null on every
+// shape above; a recorded preview surfaces path + kind, never a URL.
+check("no preview fields on legacy shapes", bare.previewPath === null && bare.videoKind === null && ev.previewPath === null && ev.videoKind === null);
+const evPreview = buildPackageEvidence(pkg, {
+  exports: [{ name: "final-16x9.mp4", file: "final-16x9.mp4", sha256: sha("video") }],
+  preview: {
+    bucket: "package-previews", path: "test-job/final-16x9.mp4", kind: "original",
+    sha256: sha("video"), exportName: "final-16x9.mp4", exportFile: "final-16x9.mp4", exportSha256: sha("video"),
+  },
+}, null);
+check("recorded preview surfaces path + kind, not a URL", evPreview.previewPath === "test-job/final-16x9.mp4" && evPreview.videoKind === "original" && evPreview.videoUrl === null);
+
 if (failures > 0) {
   console.log(`\n${failures} check(s) failed.`);
   process.exit(1);

@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "./supabase/server";
 import { buildReleaseManifest, manifestHash } from "./release-manifest";
 import { buildPackageEvidence, type PackageEvidence } from "./package-evidence";
+import { parseRecordedPreview, resolvePreviewSignedUrl } from "./preview";
 import { DEFAULT_SCENE_ID, isSceneId, type SceneId } from "./scenes";
 import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
@@ -428,7 +429,10 @@ export async function sbRecordDecision(
  * extras, plus whether a release_manifests row bound to the job's
  * CURRENT script+package hashes already exists. Writes nothing — the
  * manifest itself is still created only by sbEnsureReleaseManifest on
- * the decision path. Returns null when the job or its package is absent.
+ * the decision path. When the extras record a hosted preview (migration
+ * 0010), a short-lived signed URL is minted for this session and set as
+ * the evidence's videoUrl. Returns null when the job or its package is
+ * absent.
  */
 export async function sbGetPackageEvidence(
   client: SupabaseClient,
@@ -463,7 +467,26 @@ export async function sbGetPackageEvidence(
       };
     }
   }
-  return buildPackageEvidence(pkg, job.package, stored);
+  const evidence = buildPackageEvidence(pkg, job.package, stored);
+
+  // Hosted preview (migration 0010): the extras record a storage PATH,
+  // never a URL. Exchange it for a short-lived signed URL using THIS
+  // session's client — the bucket's owner-read policy means the mint
+  // only succeeds for the owner's authenticated session; anyone else
+  // (or any failure) leaves videoUrl as the projection produced it, so
+  // the review screen falls back to its honest placeholder. Read-only:
+  // signing writes nothing.
+  if (evidence.previewPath) {
+    const signedUrl = await resolvePreviewSignedUrl(
+      parseRecordedPreview(job.package),
+      async (bucket, path, ttl) => {
+        const { data } = await client.storage.from(bucket).createSignedUrl(path, ttl);
+        return data?.signedUrl ?? null;
+      },
+    );
+    if (signedUrl) evidence.videoUrl = signedUrl;
+  }
+  return evidence;
 }
 
 export type ManifestResult = { ok: true; manifestHash: string } | { ok: false; error: string };

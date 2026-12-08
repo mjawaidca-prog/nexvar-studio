@@ -14,10 +14,13 @@
  * outside the hashed payload and are deliberately NOT surfaced here —
  * adding a preview URL to PackageInfo would change the canonical hash
  * form (docs/HASH-CANONICAL-FORM.md) and void existing approvals.
- * The one exception is display-only: when the extras themselves recorded
- * a playable URL for the finished export, lib/package-evidence.ts (built
- * server-side, read-only) surfaces it and the player uses it. Reading an
- * extra never changes the hashed payload.
+ * The exceptions are display-only, both resolved server-side by
+ * lib/package-evidence.ts + lib/supabase-data.ts (read-only): when the
+ * extras themselves recorded a playable URL for the finished export it
+ * is surfaced as-is; and when the extras record a hosted preview
+ * (migration 0010 — a storage PATH under the `preview` key), the data
+ * layer exchanges the path for a short-lived signed URL minted with the
+ * owner's session. Reading an extra never changes the hashed payload.
  *
  * evidence: the same read-only projection (QC report, alignment
  * agreement, recorded file hashes, release-manifest status) rendered

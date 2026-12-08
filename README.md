@@ -195,6 +195,13 @@ S1-X2 Loans, Hero Promo, the Agentic AI series). Known standing items:
   (`lib/release-manifest.ts`). CI (lint + typecheck + tests + build) runs
   on GitHub Actions; framework versions are pinned and the Node engine is
   declared in `package.json`.
+- **Dec 7, 2026 package previews** (migration 0010): the Tap 2 review
+  screen plays the finished video. The execution plane uploads the
+  export (or a 720p viewing copy) to the private `package-previews`
+  Storage bucket via `scripts/package-preview.mjs` and records the
+  object path in the package extras; the page server mints a one-hour
+  signed URL for the owner's session only. The preview key is outside
+  the package hash and the manifest — see `docs/PACKAGE-PREVIEWS.md`.
 
 Later phases per the blueprint: Brain (retrieval + style profile), Shorts +
 Caption agents, Clones module, thumbnail/quiz agents, posting automation.

@@ -15,6 +15,7 @@
  */
 
 import { harvestReleaseFiles, type ReleaseFileEntry } from "./release-manifest";
+import { parseRecordedPreview, type PreviewKind } from "./preview";
 import type { PackageInfo } from "./types";
 
 export type EvidenceState = "pass" | "fail" | "recorded" | "missing";
@@ -39,6 +40,22 @@ export interface PackageEvidence {
    * review screen keeps its labelled placeholder.
    */
   videoUrl: string | null;
+  /**
+   * Storage path of the hosted preview copy (extras `preview` key,
+   * migration 0010), or null when none was recorded. This is a PATH,
+   * never a URL: lib/supabase-data.ts exchanges it for a short-lived
+   * signed URL with the owner's session and overwrites videoUrl. On its
+   * own (mock backend, or a failed signing) the player stays unloaded.
+   */
+  previewPath: string | null;
+  /**
+   * What the hosted preview is: "original" (the uploaded bytes are the
+   * export itself) or "viewing_copy" (a compressed derivative — the UI
+   * labels it, and the manifest still covers the real export). Null when
+   * no preview is recorded or the playable URL came from a legacy
+   * recorded http URL instead.
+   */
+  videoKind: PreviewKind | null;
   /** Name of the recorded video export (from its file hash entry). */
   videoName: string | null;
   /** Every finished file the execution plane hashed onto the package. */
@@ -226,8 +243,16 @@ export function buildPackageEvidence(
     if (entry) videoUrl = httpUrl(entry["url"]) ?? httpUrl(entry["publicUrl"]) ?? httpUrl(entry["href"]);
   }
 
+  // Hosted preview (migration 0010): the extras record a storage PATH,
+  // which is deliberately NOT a playable URL — videoUrl stays whatever
+  // the legacy rules above produced, and the data layer replaces it with
+  // a freshly signed URL when it can mint one for the owner's session.
+  const preview = parseRecordedPreview(packageExtras);
+
   return {
     videoUrl,
+    previewPath: preview?.path ?? null,
+    videoKind: preview?.kind ?? null,
     videoName: videoFile?.name ?? null,
     files,
     qcRows: buildQcRows(extras, files),
