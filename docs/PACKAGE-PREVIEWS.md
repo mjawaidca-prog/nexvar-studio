@@ -35,6 +35,21 @@ model.
 
 ## The upload step
 
+Preferred — through the secure connector runner, so the service-role
+key is delivered as a surrogate in memory and never touches a file, an
+env dump, or a log (connector `custom.supabase-studio-service`):
+
+```sh
+python3 ~/workspace/custom-connectors/custom.supabase-studio-service/bin/studio_service.py \
+  exec -- node scripts/package-preview.mjs --job <slug> --file <final.mp4> [--export <name-or-file>] [--dry-run]
+```
+
+The runner also sets `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `.env.local`:
+in surrogate mode the script sends that public key as the gateway's
+`apikey` header while the service role rides in `Authorization` (the
+surrogate is only ever swapped inside `Authorization`). Fallback — a
+real key in the environment directly:
+
 ```sh
 NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
   node scripts/package-preview.mjs --job <slug> --file <final.mp4> [--export <name-or-file>] [--dry-run]

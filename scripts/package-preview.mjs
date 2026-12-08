@@ -31,6 +31,19 @@
  *   NEXT_PUBLIC_SUPABASE_URL   the Studio project URL
  *   SUPABASE_SERVICE_ROLE_KEY  service-role key (bypasses RLS by design;
  *                              storage writes exist only through it)
+ *   NEXT_PUBLIC_SUPABASE_ANON_KEY  the project's public anon key. Only
+ *                              used when the service key arrives as an
+ *                              hsurr: surrogate (the secure connector
+ *                              runner, custom.supabase-studio-service):
+ *                              the surrogate is swapped only inside the
+ *                              Authorization header, so the anon key
+ *                              rides as the gateway's apikey header and
+ *                              the service role still comes from
+ *                              Authorization. See serviceFetch below.
+ *
+ * Preferred run path (no key ever touches a file or a log):
+ *   python3 ~/workspace/custom-connectors/custom.supabase-studio-service/bin/studio_service.py \
+ *     exec -- node scripts/package-preview.mjs --job <slug> --file <final.mp4>
  *
  * Usage:
  *   node scripts/package-preview.mjs --job <slug> --file <final.mp4> [--export <name-or-file>] [--dry-run]
@@ -114,6 +127,28 @@ function contentTypeFor(fileName) {
   return "video/mp4";
 }
 
+/**
+ * Fetch wrapper for surrogate-delivered service keys. Supabase's gateway
+ * demands an `apikey` header as well as `Authorization`; the connector
+ * egress layer swaps an hsurr: surrogate only inside `Authorization`
+ * and strips it from any other header, so a surrogate sent as apikey
+ * never arrives. Sending the project's public anon key as apikey (a
+ * browser-shipped value, not a secret) satisfies the gateway while the
+ * Authorization header carries the service role, which is where
+ * PostgREST and Storage take the role from. Only used when the service
+ * key is a surrogate; a real key in env keeps the stock behaviour.
+ */
+function serviceFetch(serviceKey, anonKey) {
+  return (input, init = {}) => {
+    const headers = new Headers(
+      init.headers ?? (input && typeof input === "object" ? input.headers : undefined),
+    );
+    headers.set("apikey", anonKey);
+    headers.set("Authorization", `Bearer ${serviceKey}`);
+    return fetch(input, { ...init, headers });
+  };
+}
+
 function parseArgs(argv) {
   const args = { dryRun: false };
   for (let i = 0; i < argv.length; i++) {
@@ -144,7 +179,15 @@ async function main() {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const client = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const surrogateMode = Boolean(key && anonKey && key.startsWith("hsurr:"));
+  const client =
+    url && key
+      ? createClient(url, key, {
+          auth: { persistSession: false },
+          ...(surrogateMode ? { global: { fetch: serviceFetch(key, anonKey) } } : {}),
+        })
+      : null;
   if (!client && !args.dryRun) {
     console.error(
       "package-preview: NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set. Nothing was uploaded or written.",
