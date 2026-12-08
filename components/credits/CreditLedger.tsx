@@ -24,7 +24,7 @@ const sessionLabels = {
 } satisfies Record<CreditEntry["authMode"], string>;
 
 const cell = "px-3 py-3 align-top text-sm leading-6 wrap-anywhere";
-const detailLabel = "text-sm text-[#c5cdda]";
+const detailLabel = "text-sm text-[#53617a]";
 const detailValue = "m-0 mt-1 text-sm font-medium wrap-anywhere";
 
 function newestFirst(a: CreditEntry, b: CreditEntry) {
@@ -109,7 +109,7 @@ export function CreditLedger({ creditEntries, subscription, jobs }: Props) {
   const totalSpent = spendPrecision <= 100 ? Number(spent.toFixed(spendPrecision)) : spent;
 
   return (
-    <div className="studio-ui min-w-0 space-y-4 text-[#F3F5F7]">
+    <div className="studio-ui min-w-0 space-y-4 text-[#19243a]">
       <header>
         <h1 className="m-0 text-2xl font-semibold">Credit Ledger</h1>
       </header>
@@ -138,7 +138,7 @@ export function CreditLedger({ creditEntries, subscription, jobs }: Props) {
                 <col className="w-[8%]" />
                 <col className="w-[12%]" />
               </colgroup>
-              <thead className="bg-[#222c3b] text-[#e0e7f2]">
+              <thead className="bg-[#f1f4fc] text-[#33415c]">
                 <tr>
                   <th scope="col" className={cell}>Date</th>
                   <th scope="col" className={cell}>Label</th>
@@ -149,7 +149,7 @@ export function CreditLedger({ creditEntries, subscription, jobs }: Props) {
                   <th scope="col" className={cn(cell, "text-right")}>Balance after</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#39465a]">
+              <tbody className="divide-y divide-[#dfe4ec]">
                 {entries.map((entry) => {
                   const title = entry.jobId === null
                     ? "—"
@@ -182,7 +182,7 @@ export function CreditLedger({ creditEntries, subscription, jobs }: Props) {
           </div>
         )}
 
-        <footer aria-label="Listed entry totals" className="mt-4 border-t border-[#39465a] pt-3">
+        <footer aria-label="Listed entry totals" className="mt-4 border-t border-[#dfe4ec] pt-3">
           <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3 tabular-nums">
             <div>
               <dt className={detailLabel}>Total spent</dt>

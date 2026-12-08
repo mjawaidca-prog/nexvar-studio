@@ -89,18 +89,18 @@ export function ApprovalPanel({ stage, approvalState, onApprove, onRequestChange
     className={cn(studioSurface, "sticky bottom-0 z-10 space-y-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg md:static md:p-4 md:shadow-none")}>
     <h2 id={id + "-heading"} ref={heading} tabIndex={-1}
       className={cn("m-0 text-base font-semibold", focusRing)}>Approval</h2>
-    {voided && <div className="flex gap-2 rounded-md border border-[#9b7438] bg-[#3b2c18] p-3 text-sm text-[#ffe0a0]">
+    {voided && <div className="flex gap-2 rounded-md border border-[#d9b45c] bg-[#fcf4df] p-3 text-sm text-[#856b35]">
       <AlertTriangle size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
       <p className="m-0">{stage === "script"
         ? "This script changed after it was approved — the earlier approval no longer applies"
         : "This package changed after it was approved — the earlier approval no longer applies"}</p>
     </div>}
-    {isCurrent && <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#478265] bg-[#19352a] p-3 text-sm text-[#a8e9c5]">
+    {isCurrent && <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#bfe3cc] bg-[#e9f7f1] p-3 text-sm text-[#2f7a56]">
       <CheckCircle2 size={17} aria-hidden="true" />
       <strong>{stage === "script" ? "Script approved" : "Package approved"}</strong>
       {latest && <span className="tabular-nums">on <StudioDate value={latest.decidedAt} /></span>}
     </div>}
-    {blocked && <ul id={id + "-blockers"} className="m-0 grid list-disc gap-1 rounded-md border border-[#9b7438] bg-[#3b2c18] py-2 pr-3 pl-7 text-sm text-[#ffe0a0]">
+    {blocked && <ul id={id + "-blockers"} className="m-0 grid list-disc gap-1 rounded-md border border-[#d9b45c] bg-[#fcf4df] py-2 pr-3 pl-7 text-sm text-[#856b35]">
       {blockReasons.map((reason) => <li key={reason}>{reason}</li>)}
     </ul>}
     <div className="flex flex-wrap gap-2">
@@ -115,7 +115,7 @@ export function ApprovalPanel({ stage, approvalState, onApprove, onRequestChange
         </Dialog.Trigger>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70" />
-          <Dialog.Content className={cn("studio-ui fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg -translate-1/2 overflow-y-auto p-5 text-[#F3F5F7] shadow-xl", studioSurface)}
+          <Dialog.Content className={cn("studio-ui fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg -translate-1/2 overflow-y-auto p-5 text-[#19243a] shadow-xl", studioSurface)}
             onEscapeKeyDown={(event) => { if (inFlight.current === "changes") event.preventDefault(); }}
             onPointerDownOutside={(event) => { if (inFlight.current === "changes") event.preventDefault(); }}
             onCloseAutoFocus={(event) => {
@@ -125,13 +125,13 @@ export function ApprovalPanel({ stage, approvalState, onApprove, onRequestChange
               }
             }}>
             <Dialog.Title className="m-0 text-lg font-semibold">Request changes</Dialog.Title>
-            <Dialog.Description className="mt-2 mb-4 text-sm text-[#c5cdda]">Describe what should change before you approve this {stage}.</Dialog.Description>
+            <Dialog.Description className="mt-2 mb-4 text-sm text-[#53617a]">Describe what should change before you approve this {stage}.</Dialog.Description>
             <form onSubmit={(event) => void requestChanges(event)} className="grid gap-3">
               <label htmlFor={id + "-note"} className="text-sm font-semibold">Requested changes</label>
               <textarea id={id + "-note"} value={note} onChange={(event) => setNote(event.target.value)}
                 rows={5} required readOnly={pending === "changes"}
-                className={cn("box-border min-h-28 w-full resize-y rounded-md border border-[#53647c] bg-[#11151C] p-3 font-[inherit] text-sm text-[#F3F5F7]", focusRing)} />
-              <div aria-live="polite" aria-atomic="true" className="text-sm text-[#ffe0a0]">
+                className={cn("box-border min-h-28 w-full resize-y rounded-md border border-[#c9d2df] bg-[#f6f7f8] p-3 font-[inherit] text-sm text-[#19243a]", focusRing)} />
+              <div aria-live="polite" aria-atomic="true" className="text-sm text-[#856b35]">
                 {dialogError || (pending === "changes" ? "Saving change request…" : "")}
               </div>
               <div className="flex flex-wrap justify-end gap-2">
@@ -146,7 +146,7 @@ export function ApprovalPanel({ stage, approvalState, onApprove, onRequestChange
       </Dialog.Root>
     </div>
     <div aria-live="polite" aria-atomic="true" className={cn("empty:m-0 text-sm",
-      notice?.tone === "error" ? "text-[#ffe0a0]" : "text-[#c5cdda]")}>
+      notice?.tone === "error" ? "text-[#856b35]" : "text-[#53617a]")}>
       {notice?.text ?? (pending === "approve" ? "Saving approval…" : "")}
     </div>
   </section>;

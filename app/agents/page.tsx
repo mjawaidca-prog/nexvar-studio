@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getApprovals, listJobs } from "@/lib/data";
 import type { JobStatus } from "@/lib/types";
 import { loadBrainFile } from "@/lib/agents/brain-pack";
+import { StudioShell } from "@/components/ui/StudioShell";
+import { STUDIO_NAV } from "@/components/ui/studio-nav";
 import { AGENT_REGISTRY, getAgent, type AgentDefinition } from "@/lib/agents/registry";
 import { routeJob } from "@/lib/agents/routing";
 import { llmProviderSummary } from "@/lib/agents/llm";
@@ -89,13 +91,19 @@ export default async function AgentsPage() {
     }),
   );
   const states = AGENT_REGISTRY.map((a) => agentState(a, llm));
+  const roster = AGENT_REGISTRY.map((agent, i) => ({ agent, state: states[i] }));
+  const brainPair = roster.find((r) => r.agent.id === "brain") ?? null;
+  const teamPairs = roster.filter((r) => r.agent.id !== "brain");
   const liveCount = states.filter((s) => s.kind === "live").length;
   const builtCount = states.filter((s) => s.kind === "built").length;
   const definedCount = states.filter((s) => s.kind === "defined").length;
 
   return (
-    <>
-      <h1>Agents — Stage 3</h1>
+    <StudioShell navigation={STUDIO_NAV} active="agents">
+      <p style={{ margin: 0, fontSize: 10, fontWeight: 800, letterSpacing: "1.5px", textTransform: "uppercase", color: "#b8944b" }}>
+        Studio specialists
+      </p>
+      <h1 style={{ marginTop: 8 }}>Agents — Stage 3</h1>
       <p className="sub">
         The specialised-agent layer, made visible. The Brain routes every job in the queue to the
         right specialist and stops work at Muhammad&apos;s two taps — agents never approve, and the
@@ -161,14 +169,41 @@ export default async function AgentsPage() {
         </div>
       ))}
 
-      <h2 style={{ marginTop: 28 }}>The roster</h2>
-      {AGENT_REGISTRY.map((agent, i) => (
-        <div className="card" key={agent.id}>
+      {brainPair && (
+        <>
+          <h2 style={{ marginTop: 28 }}>Your lead</h2>
+          <div className="card" style={{ borderLeft: "3px solid var(--gold)", marginBottom: 0 }}>
+            <div className="row spread">
+              <h3>{brainPair.agent.name} — your lead</h3>
+              <span className="row">
+                <span className="badge gold">Wave {brainPair.agent.wave}</span>
+                <span className={brainPair.state.badge}>{brainPair.state.label}</span>
+              </span>
+            </div>
+            <p style={{ margin: "6px 0" }}>{brainPair.agent.purpose}</p>
+            <p style={{ margin: "6px 0" }}>
+              The Brain routes and supervises all work in this studio — it assigns each job to the
+              right specialist, sequences the pipeline, and stops everything at your two taps. You
+              don&apos;t choose an agent for each task: the Brain routes it, and the specialists
+              below are its team.
+            </p>
+            <p className="meta" style={{ margin: "4px 0" }}>
+              Outputs: {brainPair.agent.outputs.join(" · ")}
+            </p>
+            <p className="meta" style={{ margin: 0 }}>Gate: {brainPair.agent.gateNote}</p>
+          </div>
+        </>
+      )}
+
+      <h2 style={{ marginTop: 28 }}>The team — specialists under the Brain</h2>
+      <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" }}>
+      {teamPairs.map(({ agent, state }) => (
+        <div className="card" key={agent.id} style={{ marginBottom: 0 }}>
           <div className="row spread">
             <h3>{agent.name}</h3>
             <span className="row">
               <span className="badge gold">Wave {agent.wave}</span>
-              <span className={states[i].badge}>{states[i].label}</span>
+              <span className={state.badge}>{state.label}</span>
             </span>
           </div>
           <p style={{ margin: "6px 0" }}>{agent.purpose}</p>
@@ -178,6 +213,7 @@ export default async function AgentsPage() {
           <p className="meta" style={{ margin: 0 }}>Gate: {agent.gateNote}</p>
         </div>
       ))}
+      </div>
 
       <h2 style={{ marginTop: 28 }}>Brain training pack</h2>
       <div className="card">
@@ -196,6 +232,6 @@ export default async function AgentsPage() {
           );
         })}
       </div>
-    </>
+    </StudioShell>
   );
 }

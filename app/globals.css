@@ -1,11 +1,13 @@
 :root {
-  --navy: #0b2447;
-  --navy-2: #14335f;
-  --gold: #e8b33c;
-  --ink: #1a2233;
-  --muted: #5b6b82;
-  --line: #d9e0ea;
-  --bg: #f4f6f9;
+  /* Redesign tokens (Dec 7, 2026, from the approved mockup): navy sidebar
+     family, soft gold accent, light canvas. Legacy class names unchanged. */
+  --navy: #101c35;
+  --navy-2: #263c68;
+  --gold: #ddb96b;
+  --ink: #19243a;
+  --muted: #798398;
+  --line: #e9ebef;
+  --bg: #f6f7f8;
   --card: #ffffff;
   --ok: #177245;
   --warn: #b45309;
@@ -60,9 +62,10 @@ h2 { font-size: 19px; margin: 26px 0 10px; }
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 18px 20px;
   margin-bottom: 16px;
+  box-shadow: 0 3px 14px rgba(40, 52, 74, 0.04);
 }
 .card h3 { margin: 0 0 6px; font-size: 17px; }
 .card h3 a { text-decoration: none; }
@@ -140,6 +143,6 @@ label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
 .fact { border-left: 3px solid var(--gold); padding: 4px 0 4px 12px; margin: 12px 0; }
 .fact .excerpt { color: var(--muted); font-size: 13px; font-style: italic; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 3px 14px rgba(40, 52, 74, 0.04); }
 .stat .big { font-size: 28px; font-weight: 700; color: var(--navy); }
 .stat .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }

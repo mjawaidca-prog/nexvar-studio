@@ -1,4 +1,5 @@
 import { contentHash, contentHashForPackage } from "./hash";
+import { DEFAULT_RESEARCH_AREAS, STARTER_PROMPTS } from "./research-defaults";
 import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
   Approval,
@@ -6,6 +7,13 @@ import type {
   Fact,
   Job,
   PackageInfo,
+  PromptTemplate,
+  PromptTemplateVersion,
+  ReferenceAnalysis,
+  ResearchConfig,
+  ResearchIdea,
+  ResearchReference,
+  ResearchRun,
   SubscriptionPeriod,
 } from "./types";
 
@@ -29,6 +37,15 @@ export interface StudioStore {
   creditEntries: CreditEntry[];
   /** Agent run log — the mock counterpart of the agent_runs table (migration 0003); appended only via lib/agents/writeback.ts. */
   agentRuns: AgentRunRecord[];
+  /** Research Desk (migration 0009) — mock counterparts of the research_* tables. */
+  researchConfigs: ResearchConfig[];
+  researchRuns: ResearchRun[];
+  researchReferences: ResearchReference[];
+  referenceAnalyses: ReferenceAnalysis[];
+  researchIdeas: ResearchIdea[];
+  /** Prompt Library (migration 0009) — mock counterparts of prompt_templates(+versions). */
+  promptTemplates: PromptTemplate[];
+  promptVersions: PromptTemplateVersion[];
   period: SubscriptionPeriod;
   seq: number;
 }
@@ -301,6 +318,50 @@ function seed(): StudioStore {
     approvals,
     creditEntries,
     agentRuns: [],
+    researchConfigs: DEFAULT_RESEARCH_AREAS.map((a, i) => ({
+      id: `rcfg-${i + 1}`,
+      channelSlug: a.channelSlug,
+      area: a.area,
+      audience: a.audience,
+      topicTerms: [...a.topicTerms],
+      exclusions: [...a.exclusions],
+      maxIdeas: 6,
+      enabled: true,
+      scheduleEnabled: false,
+      scheduleLocalTime: "04:00",
+      scheduleTimezone: "America/Edmonton",
+    })),
+    researchRuns: [],
+    researchReferences: [],
+    referenceAnalyses: [],
+    researchIdeas: [],
+    promptTemplates: STARTER_PROMPTS.map((p, i) => ({
+      id: `prompt-${i + 1}`,
+      title: p.title,
+      category: p.category,
+      description: p.description,
+      body: p.body,
+      inputs: p.inputs.map((x) => ({ ...x })),
+      tags: [...p.tags],
+      sendsToModel: p.sendsToModel,
+      currentVersion: 1,
+      createdAt: "2026-12-07T00:00:00.000Z",
+      updatedAt: "2026-12-07T00:00:00.000Z",
+    })),
+    promptVersions: STARTER_PROMPTS.map((p, i) => ({
+      id: `prompt-${i + 1}-v1`,
+      templateId: `prompt-${i + 1}`,
+      version: 1,
+      title: p.title,
+      category: p.category,
+      description: p.description,
+      body: p.body,
+      inputs: p.inputs.map((x) => ({ ...x })),
+      tags: [...p.tags],
+      sendsToModel: p.sendsToModel,
+      editedBy: "Muhammad Jawaid",
+      createdAt: "2026-12-07T00:00:00.000Z",
+    })),
     period: {
       provider: "HeyGen",
       plan: "Creator — $29/mo",

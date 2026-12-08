@@ -66,7 +66,7 @@ function PipelineCard({ job, onOpenJob }: { job: Job; onOpenJob: Props["onOpenJo
       {recorded && (
         <div className="space-y-2">
           {registered === 0 ? (
-            <p className="m-0 rounded-md border border-[#9b7438] bg-[#3b2c18] p-2 text-sm text-[#ffe0a0]">
+            <p className="m-0 rounded-md border border-[#d9b45c] bg-[#fcf4df] p-2 text-sm text-[#856b35]">
               No recordings registered
             </p>
           ) : (
@@ -89,13 +89,13 @@ function PipelineCard({ job, onOpenJob }: { job: Job; onOpenJob: Props["onOpenJo
       )}
 
       {packageExpected && job.packageInfo === null && (
-        <p className="m-0 rounded-md border border-[#9b7438] bg-[#3b2c18] p-2 text-sm text-[#ffe0a0]">
+        <p className="m-0 rounded-md border border-[#d9b45c] bg-[#fcf4df] p-2 text-sm text-[#856b35]">
           Package record unavailable
         </p>
       )}
 
       {blocker && (
-        <div className="flex items-start gap-2 rounded-md border border-[#9b7438] bg-[#3b2c18] p-2 text-sm text-[#ffe0a0]">
+        <div className="flex items-start gap-2 rounded-md border border-[#d9b45c] bg-[#fcf4df] p-2 text-sm text-[#856b35]">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p className="m-0 whitespace-pre-wrap wrap-anywhere">
             <strong>Blocker: </strong>{blocker}
@@ -119,7 +119,7 @@ export function Pipeline({ jobs, onOpenJob }: Props) {
   }
 
   return (
-    <div className="studio-ui min-w-0 space-y-4 text-[#F3F5F7]">
+    <div className="studio-ui min-w-0 space-y-4 text-[#19243a]">
       <header>
         <h1 className="m-0 text-2xl font-semibold">Pipeline</h1>
         <p className={cn(bodyCopy, "m-0 mt-1")}>Scroll across to see every stage. Readiness counts registered recordings only.</p>
@@ -140,7 +140,7 @@ export function Pipeline({ jobs, onOpenJob }: Props) {
               <section
                 key={status}
                 aria-label={label}
-                className="min-w-0 rounded-xl border border-[#39465a] bg-[#11151C] p-3"
+                className="min-w-0 rounded-xl border border-[#dfe4ec] bg-[#f6f7f8] p-3"
               >
                 <header className="mb-3 flex min-w-0 items-start justify-between gap-2">
                   <h2 className={cn(panelTitle, "min-w-0 wrap-anywhere")}>{label}</h2>
