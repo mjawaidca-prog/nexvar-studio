@@ -1,7 +1,9 @@
 /**
  * Research Desk + Prompt Library defaults (migration 0009).
  *
- * The three research areas are Muhammad's Dec 7, 2026 decisions; the
+ * The first three research areas are Muhammad's Dec 7, 2026 decisions;
+ * the fourth ("Viral topics", with its YouTube discovery step in
+ * scripts/research-discover.mjs) is his Dec 8, 2026 addition. The
  * starter prompt templates are original Nexvar-owned text (brief §12 —
  * never copied third-party prompts), seeded only when the owner asks
  * (mock store seeds them directly; the Supabase path seeds on an explicit
@@ -37,6 +39,16 @@ export const DEFAULT_RESEARCH_AREAS: ResearchAreaDefault[] = [
     exclusions: ["competitor products"],
     channelSlug: "ledgerpro-training",
     format: "training",
+  },
+  {
+    area: "Viral topics",
+    audience: "Nexvar Lab and Agentic AI, In Plain English (YouTube) — Canadian individuals and small-business owners who follow tax, money and practical-AI content",
+    // The terms double as the discovery search phrases for
+    // scripts/research-discover.mjs (yt-dlp ytsearch, Dec 8, 2026).
+    topicTerms: ["Canada tax tips", "RRSP TFSA Canada", "CRA small business tax Canada", "GST HST Canada explained", "small business mistakes", "bookkeeping tips for small business", "small business accounting tips", "AI agents for small business", "AI automation for business", "ChatGPT for small business"],
+    exclusions: ["US tax", "crypto trading", "day trading", "get-rich-quick schemes", "celebrity gossip", "pranks"],
+    channelSlug: null,
+    format: "short",
   },
   {
     area: "Practical AI education",

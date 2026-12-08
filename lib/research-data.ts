@@ -357,7 +357,7 @@ async function channelIdForSlug(client: SupabaseClient, slug: string | null): Pr
   return data ? (data as { id: string }).id : null;
 }
 
-/** Creates the three default research areas for the owner (idempotent by area). */
+/** Creates the default research areas for the owner (idempotent by area). */
 export async function sbSeedResearchConfigs(client: SupabaseClient, userId: string): Promise<WriteResult> {
   const existing = await sbListResearchConfigs(client);
   const have = new Set(existing.map((c) => c.area));

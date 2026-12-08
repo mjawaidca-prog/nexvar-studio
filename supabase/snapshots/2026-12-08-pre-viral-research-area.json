@@ -1,0 +1,192 @@
+{
+  "runs": [
+    {
+      "id": "0b9ff02e-0dc3-4dff-ac61-2cae34c71828",
+      "state": "completed",
+      "trigger": "manual",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "config_id": "c4e6bd68-12e5-4b96-9a09-e618d1681726",
+      "worker_id": "ren-verification-worker",
+      "attempt_id": "5e710784-6647-40cd-b343-e6ca4e83faa8",
+      "created_at": "2026-12-07T22:51:01.367936+00:00",
+      "request_id": "verify-2026-12-07-lesson1",
+      "started_at": "2026-12-07T22:51:05.246589+00:00",
+      "updated_at": "2026-12-07T22:51:16.793097+00:00",
+      "finished_at": "2026-12-07T22:51:16.793097+00:00",
+      "error_summary": null,
+      "ideas_produced": 1,
+      "worker_version": "research-worker-1",
+      "lease_expires_at": "2026-12-07T23:06:05.246589+00:00",
+      "sources_processed": 1
+    },
+    {
+      "id": "8ce2bdea-5bd5-4113-a3dd-a93fc5aac8a6",
+      "state": "partial",
+      "trigger": "manual",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "config_id": "c4e6bd68-12e5-4b96-9a09-e618d1681726",
+      "worker_id": "ren-vm-1",
+      "attempt_id": "b3bce3e0-da06-4ecc-a1b7-a5589a682a54",
+      "created_at": "2026-12-08T01:18:52.374571+00:00",
+      "request_id": "manual-real-analysis-2026-12-08-lesson1",
+      "started_at": "2026-12-08T01:18:56.289406+00:00",
+      "updated_at": "2026-12-08T01:19:28.856204+00:00",
+      "finished_at": "2026-12-08T01:19:28.856204+00:00",
+      "error_summary": null,
+      "ideas_produced": 0,
+      "worker_version": "research-worker-1",
+      "lease_expires_at": "2026-12-08T01:33:56.289406+00:00",
+      "sources_processed": 1
+    },
+    {
+      "id": "5ff8baca-0f43-4c0a-944a-b8fca1046927",
+      "state": "completed",
+      "trigger": "manual",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "config_id": "c4e6bd68-12e5-4b96-9a09-e618d1681726",
+      "worker_id": "ren-vm-1",
+      "attempt_id": "7fca9e32-75c2-4966-b3d5-7886af740b4e",
+      "created_at": "2026-12-08T01:24:06.896453+00:00",
+      "request_id": "manual-real-analysis-1796693045781-lesson1",
+      "started_at": "2026-12-08T01:24:11.451385+00:00",
+      "updated_at": "2026-12-08T01:24:56.201758+00:00",
+      "finished_at": "2026-12-08T01:24:56.201758+00:00",
+      "error_summary": null,
+      "ideas_produced": 6,
+      "worker_version": "research-worker-1",
+      "lease_expires_at": "2026-12-08T01:39:11.451385+00:00",
+      "sources_processed": 1
+    }
+  ],
+  "configs": [
+    {
+      "id": "2c784f52-4e4f-43b2-9b4e-0d4ce2e31060",
+      "area": "Canadian tax and accounting",
+      "enabled": true,
+      "audience": "Nexvar Lab (YouTube) \u2014 Canadian individuals and small-business owners",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "max_ideas": 6,
+      "channel_id": null,
+      "created_at": "2026-12-07T22:50:55.122757+00:00",
+      "exclusions": [
+        "US tax",
+        "crypto trading",
+        "day trading"
+      ],
+      "updated_at": "2026-12-07T22:50:55.122757+00:00",
+      "topic_terms": [
+        "RRSP",
+        "TFSA",
+        "FHSA",
+        "GST/HST",
+        "T2",
+        "T2125",
+        "payroll remittance",
+        "CRA deadlines"
+      ],
+      "schedule_enabled": false,
+      "schedule_timezone": "America/Edmonton",
+      "schedule_local_time": "04:00"
+    },
+    {
+      "id": "8610b830-31bf-495d-bbf7-7b72b9cdcc0c",
+      "area": "LedgerPro and product training",
+      "enabled": true,
+      "audience": "Nexvar LedgerPro Training (YouTube) \u2014 Canadian bookkeepers and business owners using LedgerPro / Nexvar Pay",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "max_ideas": 6,
+      "channel_id": "00000000-0000-4000-8000-000000000002",
+      "created_at": "2026-12-07T22:50:55.122757+00:00",
+      "exclusions": [
+        "competitor products"
+      ],
+      "updated_at": "2026-12-07T22:50:55.122757+00:00",
+      "topic_terms": [
+        "LedgerPro",
+        "intercompany",
+        "payroll sync",
+        "chart of accounts",
+        "month-end",
+        "Nexvar Pay"
+      ],
+      "schedule_enabled": false,
+      "schedule_timezone": "America/Edmonton",
+      "schedule_local_time": "04:00"
+    },
+    {
+      "id": "c4e6bd68-12e5-4b96-9a09-e618d1681726",
+      "area": "Practical AI education",
+      "enabled": true,
+      "audience": "Agentic AI, In Plain English (YouTube) \u2014 small-business owners new to AI agents",
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "max_ideas": 6,
+      "channel_id": "00000000-0000-4000-8000-000000000004",
+      "created_at": "2026-12-07T22:50:55.122757+00:00",
+      "exclusions": [
+        "model benchmarks",
+        "developer frameworks"
+      ],
+      "updated_at": "2026-12-07T22:50:55.122757+00:00",
+      "topic_terms": [
+        "AI agents",
+        "automation",
+        "small business AI",
+        "workflows",
+        "approvals"
+      ],
+      "schedule_enabled": false,
+      "schedule_timezone": "America/Edmonton",
+      "schedule_local_time": "04:00"
+    }
+  ],
+  "channels": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Nexvar LedgerPro Training",
+      "slug": "ledgerpro-training"
+    },
+    {
+      "id": "a0000000-0000-0000-0000-000000000002",
+      "name": "TEST \u2014 Section 3 Acceptance Test Channel",
+      "slug": "acceptance-test"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Nexvar Math Academy",
+      "slug": "math-academy"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Agentic AI, In Plain English",
+      "slug": "agentic-ai"
+    }
+  ],
+  "jobs_count": 20,
+  "references": [
+    {
+      "id": "98678584-c9f4-4a5a-88e4-b4ff86eb4021",
+      "tags": [],
+      "title": "What Is an AI Agent? (It's Not a Chatbot) \u2014 Agentic AI Lesson 1",
+      "run_id": "5ff8baca-0f43-4c0a-944a-b8fca1046927",
+      "status": "analyzed",
+      "creator": "Muhammad Jawaid (Nexvar Lab)",
+      "metrics": null,
+      "owner_id": "e8efb2d0-873a-4e0e-8154-71ed183d2d6e",
+      "platform": "youtube",
+      "config_id": "c4e6bd68-12e5-4b96-9a09-e618d1681726",
+      "created_at": "2026-12-07T22:51:00.207933+00:00",
+      "source_url": "https://www.youtube.com/watch?v=mOfNLIohqFs",
+      "updated_at": "2026-12-08T01:24:56.201758+00:00",
+      "owner_notes": "Operator-supplied excerpt from the Lesson 1 script (opening of the 02:11 morning-briefing section), added for the Phase 1 verification run, Dec 7, 2026. Our own published video, used as the first reference.",
+      "obtained_via": "operator",
+      "published_at": null,
+      "retrieved_at": "2026-12-07T22:51:00.207933+00:00",
+      "accessibility": "accessible",
+      "transcript_text": "At my business, an agent summarises my business email every morning and alerts me to urgent items. I'll show what that looks like with made-up messages. Picture three emails. The first is a supplier newsletter. The second says a receipt is ready for your records. The third has the subject line 'Revised delivery details.' Inside that third message, the sender asks you to confirm a different delivery time by noon. A useful morning briefing could tell you that there's a receipt to file and a delivery change to review. The alert would bring the deadline forward. It could say, 'Delivery time changed. Sender asks for confirmation by noon.'",
+      "transcript_provenance": "operator_excerpt"
+    }
+  ],
+  "ideas_count": 7,
+  "analyses_count": 3,
+  "approvals_count": 40
+}
