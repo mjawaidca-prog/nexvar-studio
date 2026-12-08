@@ -158,7 +158,12 @@ preview approval** — production merge is Muhammad's separate call.
   (transactional, one job per idea, job starts `queued` with
   `jobs.source_idea_id` provenance; the worker path cannot create
   approvals, renders or spend). Runner: `node scripts/research-worker.mjs`
-  (needs `SUPABASE_SERVICE_ROLE_KEY` in the runner's env).
+  (needs `SUPABASE_SERVICE_ROLE_KEY` in the runner's env). Preferred run
+  path is the secure connector runner (`custom.supabase-studio-service`
+  `exec`), which delivers the service-role key in memory only; the script
+  then sources its SenseNova drafting key from the `worker_secrets` table
+  (migration `0011`, service-role only) when no LLM key is in the env —
+  env configuration always wins, and no key is ever printed or written.
   **The schedule is DISABLED** (`schedule_enabled=false` on every config;
   scheduled triggers are refused by `request_run`) until Muhammad
   approves activation separately. Dismissing an idea deletes the linked

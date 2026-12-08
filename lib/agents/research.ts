@@ -195,7 +195,11 @@ export async function analyzeReference(
       purpose: ANALYSIS_PURPOSE,
       messages: buildAnalysisMessages(ref, config),
       temperature: 0.3,
-      maxTokens: 2200,
+      // 8000, not a small cap: SenseNova's flash-lite spends a large
+      // internal budget before emitting final content — at 2200 the
+      // reply arrived empty (measured live 2026-12-07; a full analysis
+      // + ideas reply measured ~5,100 completion tokens at a 6000 cap).
+      maxTokens: 8000,
     });
   } catch (err) {
     return {
