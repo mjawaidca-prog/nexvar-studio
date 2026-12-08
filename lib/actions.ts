@@ -14,11 +14,13 @@ import {
   sbMoveJobToScriptReview,
   sbRecordDecision,
   sbRecordRecordedRun,
+  sbSetProductionStyle,
   sbSetScene,
   sbSimulateScriptEdit,
 } from "./supabase-data";
 import { buildRecordedLedgerEntry, PRODUCTION_MODES } from "./recorded";
 import { isSceneId } from "./scenes";
+import { isProductionStyle } from "./production-styles";
 import type { ApprovalDecision, ApprovalStage, Job, JobKind, ProductionMode } from "./types";
 
 /**
@@ -139,6 +141,34 @@ export async function setJobScene(formData: FormData) {
   const job = getStore().jobs.find((j) => j.id === jobId);
   if (!job) return;
   job.sceneId = sceneId;
+  refresh(jobId);
+}
+
+/**
+ * Production style picker (Script Review screen, beside the approval
+ * panel). Stores the chosen layout on the job so production builds the
+ * video in the style Muhammad picked BEFORE any credits are spent
+ * (lib/production-styles; studio-kit/STYLE-LIVELY-PRESENTER.md). Not an
+ * approval — no hash impact: the style is production metadata and is not
+ * an input to the script or package hash, so changing it never voids
+ * Tap 1 or Tap 2. Owner-only in practice: the action runs under the
+ * signed-in session and RLS scopes the update to the owner's rows.
+ */
+export async function setJobProductionStyle(formData: FormData) {
+  const jobId = String(formData.get("jobId") ?? "");
+  const style = String(formData.get("productionStyle") ?? "");
+  if (!isProductionStyle(style)) return;
+
+  const sb = await getSupabaseBackend();
+  if (sb) {
+    await sbSetProductionStyle(sb, jobId, style);
+    refresh(jobId);
+    return;
+  }
+
+  const job = getStore().jobs.find((j) => j.id === jobId);
+  if (!job) return;
+  job.productionStyle = style;
   refresh(jobId);
 }
 
@@ -274,6 +304,7 @@ export async function createJob(formData: FormData) {
     factIds: [],
     packageInfo: null,
     sceneId: "studio-plain",
+    productionStyle: "lively_presenter",
     claimedBy: null,
     createdAt: new Date().toISOString().slice(0, 10),
   });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { runScriptSpecialist, simulateScriptEdit } from "@/lib/actions";
+import { runScriptSpecialist, setJobProductionStyle, simulateScriptEdit } from "@/lib/actions";
+import { PRODUCTION_STYLES } from "@/lib/production-styles";
 import { draftingGuard } from "@/lib/agents/invoke";
 import { getAgent } from "@/lib/agents/registry";
 import { scriptSpecialistFor } from "@/lib/agents/routing";
@@ -54,6 +55,33 @@ export default async function ScriptReviewPage({
       <StudioShell navigation={STUDIO_NAV} active="pipeline" creditEntries={creditEntries}>
         <ScriptReviewClient job={job} facts={facts} approvalState={state} />
       </StudioShell>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <strong>Production style</strong>
+        <p className="meta" style={{ marginTop: 8 }}>
+          Pick the look before production spends anything. Lively presenter is the house style
+          for every video; screen-led is the exception for pure screen walkthroughs. Changing the
+          style is production direction only — it never voids your script approval.
+        </p>
+        <form action={setJobProductionStyle} style={{ marginTop: 10 }}>
+          <input type="hidden" name="jobId" value={job.id} />
+          {PRODUCTION_STYLES.map((s) => (
+            <label key={s.id} style={{ display: "block", marginBottom: 10 }}>
+              <input
+                type="radio"
+                name="productionStyle"
+                value={s.id}
+                defaultChecked={job.productionStyle === s.id}
+              />{" "}
+              <strong>{s.pickerLabel}</strong> — {s.pickerDetail}
+              {s.id === "lively_presenter" && <span className="badge ok"> House style</span>}
+            </label>
+          ))}
+          <div className="row" style={{ marginTop: 12 }}>
+            <button type="submit">Save style</button>
+          </div>
+        </form>
+      </div>
 
       <div className="card" style={{ marginTop: 16 }}>
         <strong>Hash record</strong>

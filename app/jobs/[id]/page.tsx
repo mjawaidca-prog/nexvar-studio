@@ -4,6 +4,7 @@ import { setJobScene } from "@/lib/actions";
 import { getApprovalState, getFactsForJob, getJob } from "@/lib/data";
 import { missingRequiredAssets, PRODUCTION_MODE_LABEL } from "@/lib/recorded";
 import { getScene, SCENES } from "@/lib/scenes";
+import { productionStyleInfo } from "@/lib/production-styles";
 import { StudioShell } from "@/components/ui/StudioShell";
 import { STUDIO_NAV } from "@/components/ui/studio-nav";
 
@@ -110,6 +111,16 @@ export default async function JobDetailPage({
           Renders for this job use the HeyGen path (avatar/voice plan session).
         </p>
       )}
+
+      <h2>Production style</h2>
+      <div className="card">
+        <p className="meta" style={{ marginTop: 0 }}>
+          <strong>{productionStyleInfo(job.productionStyle).name}</strong> —{" "}
+          {productionStyleInfo(job.productionStyle).blurb}. Chosen on the{" "}
+          <Link href={`/jobs/${job.id}/script`}>Script Review screen</Link>, beside the
+          approval panel, before production spends anything.
+        </p>
+      </div>
 
       <h2>Presenter setting</h2>
       <div className="card">

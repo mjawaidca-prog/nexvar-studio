@@ -292,6 +292,7 @@ export async function createJobFromIdea(formData: FormData) {
     factIds: [],
     packageInfo: null,
     sceneId: "studio-plain",
+    productionStyle: "lively_presenter",
     claimedBy: null,
     sourceIdeaId: idea.id,
     createdAt: new Date().toISOString().slice(0, 10),

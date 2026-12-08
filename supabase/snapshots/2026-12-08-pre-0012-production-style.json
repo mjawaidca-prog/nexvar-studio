@@ -1,0 +1,136 @@
+[
+  {
+    "json_build_object": {
+      "taken_at": "2026-12-08T21:23:16.942777+00:00",
+      "has_production_style": false,
+      "jobs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000301",
+          "slug": "ep7-intercompany",
+          "status": "posted",
+          "title": "LedgerPro Training Ep 7 \u2014 Intercompany"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000302",
+          "slug": "ep1-getting-started",
+          "status": "in_production",
+          "title": "LedgerPro Training Ep 1 \u2014 Getting Started"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000303",
+          "slug": "ep8-payroll-sync",
+          "status": "in_production",
+          "title": "LedgerPro Training Ep 8 \u2014 Payroll Sync with Nexvar Pay"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000304",
+          "slug": "ep-loans-no-spreadsheet",
+          "status": "posted",
+          "title": "LedgerPro Training S1-X2 \u2014 Loans Without the Spreadsheet"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000305",
+          "slug": "promo-ledgerpro-hero",
+          "status": "posted",
+          "title": "LedgerPro Hero Promo \u2014 Built for Canada"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000307",
+          "slug": "demo-two-journals",
+          "status": "script_review",
+          "title": "LedgerPro Screen Demo \u2014 One Intercompany Event, Two Journals"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000308",
+          "slug": "academy-parent-guide",
+          "status": "posted",
+          "title": "Nexvar Math Academy \u2014 A Parent & Student Guide"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000317",
+          "slug": "agentic-day-07",
+          "status": "package_approved",
+          "title": "What to Tell Your AI Agent When a Deadline Is Unclear | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000310",
+          "slug": "agentic-lesson-01",
+          "status": "posted",
+          "title": "What Is an AI Agent? (It's Not a Chatbot) | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000312",
+          "slug": "agentic-day-02",
+          "status": "posted",
+          "title": "Does an AI Agent Need Autopilot? | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000314",
+          "slug": "agentic-day-04",
+          "status": "posted",
+          "title": "The Four Parts of an Agent | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000315",
+          "slug": "agentic-day-05",
+          "status": "package_approved",
+          "title": "How to Give Your First AI Agent a Clear Job | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000311",
+          "slug": "agentic-day-01",
+          "status": "posted",
+          "title": "What Is an AI Agent? Explained in One Example | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000316",
+          "slug": "agentic-day-06",
+          "status": "package_approved",
+          "title": "How to Test an AI Agent With Sample Email | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000313",
+          "slug": "agentic-day-03",
+          "status": "posted",
+          "title": "My AI Agent Summarises My Morning Email | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000318",
+          "slug": "agentic-lesson-02",
+          "status": "package_approved",
+          "title": "How an Agent Works | Agentic AI, In Plain English"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000320",
+          "slug": "ep7-intercompany-m2-pilot",
+          "status": "package_approved",
+          "title": "LedgerPro Training \u2014 One Intercompany Event, Two Journals (M2 Pilot)"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000319",
+          "slug": "agentic-short-permissions",
+          "status": "package_approved",
+          "title": "Permissions \u2014 the part that keeps you in charge | Agentic AI, In Plain English"
+        },
+        {
+          "id": "0fb13102-d5e9-4084-8699-bed5f29b7e5b",
+          "slug": "the-9-am-inbox-triage-how-an-ai-agent-saves-your-morning-6bb2400a",
+          "status": "package_approved",
+          "title": "The 9 AM Inbox Triage: How an AI Agent Saves Your Morning"
+        },
+        {
+          "id": "335b99cf-9fa1-4e3e-b4be-96563e85b073",
+          "slug": "studio-training-how-to-use",
+          "status": "package_review",
+          "title": "How to Use Nexvar Studio \u2014 Studio Training"
+        },
+        {
+          "id": "b80bf75d-bb49-49b5-a4fa-33e5b224bf32",
+          "slug": "from-invoices-to-cra-how-an-ai-agent-can-handle-your-client--da9b88bb",
+          "status": "changes_requested",
+          "title": "From Invoices to CRA: How an AI Agent Can Handle Your Client Billing and HST Remittance"
+        }
+      ]
+    }
+  }
+]

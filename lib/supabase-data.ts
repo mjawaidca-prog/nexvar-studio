@@ -3,6 +3,7 @@ import { buildReleaseManifest, manifestHash } from "./release-manifest";
 import { buildPackageEvidence, type PackageEvidence } from "./package-evidence";
 import { parseRecordedPreview, resolvePreviewSignedUrl } from "./preview";
 import { DEFAULT_SCENE_ID, isSceneId, type SceneId } from "./scenes";
+import { toProductionStyle, type ProductionStyle } from "./production-styles";
 import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
   Approval,
@@ -108,6 +109,8 @@ interface JobRow {
   input_assets?: unknown;
   /** Migration 0005 (authored, not yet applied) — absent on the live DB until it lands. */
   scene_id?: string | null;
+  /** Migration 0012 — production style (applied live 2026-12-08). */
+  production_style?: string | null;
   claimed_by: string | null;
   /** Migration 0008 — optimistic-concurrency counter. */
   revision?: number | null;
@@ -231,6 +234,7 @@ function toJob(row: JobRow, factKeys: string[]): Job {
     factIds: factKeys,
     packageInfo: toPackageInfo(row.package),
     sceneId: isSceneId(row.scene_id) ? row.scene_id : DEFAULT_SCENE_ID,
+    productionStyle: toProductionStyle(row.production_style),
     claimedBy: row.claimed_by,
     revision: row.revision ?? undefined,
     sourceIdeaId: row.source_idea_id ?? null,
@@ -568,6 +572,23 @@ export async function sbSetScene(
   sceneId: SceneId,
 ): Promise<boolean> {
   const { error } = await client.from("jobs").update({ scene_id: sceneId }).eq("slug", jobSlug);
+  return !error;
+}
+
+/**
+ * Sets the job's production style (jobs.production_style, migration 0012).
+ * Production metadata only — the style is not a hash input, so this never
+ * voids an approval. Never throws.
+ */
+export async function sbSetProductionStyle(
+  client: SupabaseClient,
+  jobSlug: string,
+  style: ProductionStyle,
+): Promise<boolean> {
+  const { error } = await client
+    .from("jobs")
+    .update({ production_style: style })
+    .eq("slug", jobSlug);
   return !error;
 }
 

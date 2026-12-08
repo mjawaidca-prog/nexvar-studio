@@ -1,4 +1,5 @@
 import type { SceneId } from "./scenes";
+import type { ProductionStyle } from "./production-styles";
 
 /**
  * Domain types for Nexvar Studio.
@@ -111,6 +112,13 @@ export interface Job {
    * so the Supabase layer defaults to "studio-plain" until it lands).
    */
   sceneId: SceneId;
+  /**
+   * Production style / visual layout chosen for this job
+   * (lib/production-styles library; DB mirror: jobs.production_style,
+   * migration 0012, applied live 2026-12-08). Production metadata only —
+   * never a hash input, so changing it never voids an approval.
+   */
+  productionStyle: ProductionStyle;
   /** Execution plane claim: which Ren session / worker holds this job. */
   claimedBy: string | null;
   createdAt: string; // ISO date
