@@ -14,6 +14,15 @@
  * outside the hashed payload and are deliberately NOT surfaced here —
  * adding a preview URL to PackageInfo would change the canonical hash
  * form (docs/HASH-CANONICAL-FORM.md) and void existing approvals.
+ * The one exception is display-only: when the extras themselves recorded
+ * a playable URL for the finished export, lib/package-evidence.ts (built
+ * server-side, read-only) surfaces it and the player uses it. Reading an
+ * extra never changes the hashed payload.
+ *
+ * evidence: the same read-only projection (QC report, alignment
+ * agreement, recorded file hashes, release-manifest status) rendered
+ * beside the approval panel so the approver sees the checks at the
+ * decision point (ChatGPT design review, Dec 7, 2026).
  *
  * The QC list is DERIVED from evidence already on the package record —
  * it introduces no new checks: cover card supplied, duration recorded,
@@ -25,6 +34,7 @@
  */
 import { useRouter } from "next/navigation";
 import { approvePackage, requestPackageChanges } from "@/lib/actions";
+import type { PackageEvidence } from "@/lib/package-evidence";
 import type { ApprovalState, Job } from "@/lib/types";
 import { PackageReview } from "./PackageReview";
 
@@ -33,9 +43,11 @@ type QcItem = { label: string; state: "pass" | "fail" | "na" };
 export function PackageReviewClient({
   job,
   approvalState,
+  evidence,
 }: {
   job: Job;
   approvalState: ApprovalState;
+  evidence?: PackageEvidence | null;
 }) {
   const router = useRouter();
   const info = job.packageInfo;
@@ -71,9 +83,10 @@ export function PackageReviewClient({
   return (
     <PackageReview
       job={job}
-      videoUrl=""
+      videoUrl={evidence?.videoUrl ?? ""}
       approvalState={approvalState}
       qc={qc}
+      evidence={evidence ?? null}
       onApprove={() => decide(approvePackage)}
       onRequestChanges={(note) => decide(requestPackageChanges, note)}
     />

@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "./supabase/server";
 import { buildReleaseManifest, manifestHash } from "./release-manifest";
+import { buildPackageEvidence, type PackageEvidence } from "./package-evidence";
 import { DEFAULT_SCENE_ID, isSceneId, type SceneId } from "./scenes";
 import type { AgentRunRecord } from "./agents/specialists/shared";
 import type {
@@ -419,6 +420,50 @@ export async function sbRecordDecision(
   if (error) return { ok: false, error: error.message };
   const result = (data ?? {}) as { status?: string; content_hash?: string };
   return { ok: true, status: result.status ?? "", contentHash: result.content_hash ?? "" };
+}
+
+/**
+ * READ-ONLY package evidence for the Tap 2 review screen (Dec 7, 2026):
+ * the QC / alignment / recorded-file evidence from the package jsonb
+ * extras, plus whether a release_manifests row bound to the job's
+ * CURRENT script+package hashes already exists. Writes nothing — the
+ * manifest itself is still created only by sbEnsureReleaseManifest on
+ * the decision path. Returns null when the job or its package is absent.
+ */
+export async function sbGetPackageEvidence(
+  client: SupabaseClient,
+  jobSlug: string,
+): Promise<PackageEvidence | null> {
+  const { data } = await client
+    .from("jobs")
+    .select("id, script_text, package")
+    .eq("slug", jobSlug)
+    .maybeSingle();
+  if (!data) return null;
+  const job = data as unknown as JobWriteRow;
+
+  const pkg = toPackageInfo(job.package);
+  if (!pkg) return null;
+
+  const expected = buildReleaseManifest({ id: jobSlug, scriptText: job.script_text }, pkg, job.package);
+  let stored: { manifestHash: string; fileCount: number } | null = null;
+  if (expected.files.length > 0) {
+    const hash = manifestHash(expected);
+    const { data: row } = await client
+      .from("release_manifests")
+      .select("manifest_hash, manifest")
+      .eq("job_id", job.id)
+      .eq("manifest_hash", hash)
+      .maybeSingle();
+    if (row) {
+      const m = row as { manifest_hash: string; manifest: { files?: unknown } };
+      stored = {
+        manifestHash: m.manifest_hash,
+        fileCount: Array.isArray(m.manifest?.files) ? m.manifest.files.length : expected.files.length,
+      };
+    }
+  }
+  return buildPackageEvidence(pkg, job.package, stored);
 }
 
 export type ManifestResult = { ok: true; manifestHash: string } | { ok: false; error: string };

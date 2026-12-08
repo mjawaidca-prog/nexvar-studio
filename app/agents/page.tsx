@@ -91,6 +91,9 @@ export default async function AgentsPage() {
     }),
   );
   const states = AGENT_REGISTRY.map((a) => agentState(a, llm));
+  const roster = AGENT_REGISTRY.map((agent, i) => ({ agent, state: states[i] }));
+  const brainPair = roster.find((r) => r.agent.id === "brain") ?? null;
+  const teamPairs = roster.filter((r) => r.agent.id !== "brain");
   const liveCount = states.filter((s) => s.kind === "live").length;
   const builtCount = states.filter((s) => s.kind === "built").length;
   const definedCount = states.filter((s) => s.kind === "defined").length;
@@ -166,15 +169,41 @@ export default async function AgentsPage() {
         </div>
       ))}
 
-      <h2 style={{ marginTop: 28 }}>The roster</h2>
+      {brainPair && (
+        <>
+          <h2 style={{ marginTop: 28 }}>Your lead</h2>
+          <div className="card" style={{ borderLeft: "3px solid var(--gold)", marginBottom: 0 }}>
+            <div className="row spread">
+              <h3>{brainPair.agent.name} — your lead</h3>
+              <span className="row">
+                <span className="badge gold">Wave {brainPair.agent.wave}</span>
+                <span className={brainPair.state.badge}>{brainPair.state.label}</span>
+              </span>
+            </div>
+            <p style={{ margin: "6px 0" }}>{brainPair.agent.purpose}</p>
+            <p style={{ margin: "6px 0" }}>
+              The Brain routes and supervises all work in this studio — it assigns each job to the
+              right specialist, sequences the pipeline, and stops everything at your two taps. You
+              don&apos;t choose an agent for each task: the Brain routes it, and the specialists
+              below are its team.
+            </p>
+            <p className="meta" style={{ margin: "4px 0" }}>
+              Outputs: {brainPair.agent.outputs.join(" · ")}
+            </p>
+            <p className="meta" style={{ margin: 0 }}>Gate: {brainPair.agent.gateNote}</p>
+          </div>
+        </>
+      )}
+
+      <h2 style={{ marginTop: 28 }}>The team — specialists under the Brain</h2>
       <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))" }}>
-      {AGENT_REGISTRY.map((agent, i) => (
+      {teamPairs.map(({ agent, state }) => (
         <div className="card" key={agent.id} style={{ marginBottom: 0 }}>
           <div className="row spread">
             <h3>{agent.name}</h3>
             <span className="row">
               <span className="badge gold">Wave {agent.wave}</span>
-              <span className={states[i].badge}>{states[i].label}</span>
+              <span className={state.badge}>{state.label}</span>
             </span>
           </div>
           <p style={{ margin: "6px 0" }}>{agent.purpose}</p>

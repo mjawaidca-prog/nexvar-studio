@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getApprovalState, getJob, listCreditEntries } from "@/lib/data";
+import { getApprovalState, getJob, getPackageEvidence, listCreditEntries } from "@/lib/data";
 import { getScene } from "@/lib/scenes";
 import { PackageReviewClient } from "@/components/review/PackageReviewClient";
 import { StudioShell } from "@/components/ui/StudioShell";
@@ -21,6 +21,7 @@ export default async function PackageReviewPage({
   if (!job) notFound();
 
   const pkg = job.packageInfo;
+  const evidence = pkg ? await getPackageEvidence(job) : null;
   const state = await getApprovalState(job, "package");
   const history = state.latest;
   const creditEntries = (await listCreditEntries()).slice().reverse(); // newest-first for CreditChip (see app/inbox/page.tsx)
@@ -38,7 +39,7 @@ export default async function PackageReviewPage({
       )}
 
       <StudioShell navigation={STUDIO_NAV} active="pipeline" creditEntries={creditEntries}>
-        <PackageReviewClient job={job} approvalState={state} />
+        <PackageReviewClient job={job} approvalState={state} evidence={evidence} />
       </StudioShell>
 
       {pkg && (

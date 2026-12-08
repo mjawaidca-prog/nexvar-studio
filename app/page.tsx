@@ -9,7 +9,8 @@ import {
 } from "@/lib/data";
 import { StudioShell } from "@/components/ui/StudioShell";
 import { STUDIO_NAV } from "@/components/ui/studio-nav";
-import { StudioBadge, StudioDate } from "@/components/ui/studio-primitives";
+import { StudioBadge, StudioDate, studioButtonClass } from "@/components/ui/studio-primitives";
+import { awaitingAttention } from "@/lib/overview";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function OverviewPage() {
 
   const tap1Jobs = jobs.filter((j) => j.status === "script_review");
   const tap2Jobs = jobs.filter((j) => j.status === "package_review");
+  const awaiting = awaitingAttention(jobs);
   const inProduction = jobs.filter((j) => j.status === "in_production").length;
   const freshIdeas = ideas.filter((i) => i.status === "proposed");
   const latestRun = runs[0] ?? null;
@@ -47,6 +49,38 @@ export default async function OverviewPage() {
       <p className="mb-6 mt-0 text-sm text-[#798398]">
         Your studio at a glance — what needs your tap, what the Research Desk found, and where production stands.
       </p>
+
+      {/* Decisions first (ChatGPT design review, Dec 7, 2026): the actual
+          jobs awaiting a tap lead the page, each with its own review
+          button. When nothing is waiting, this section is absent and the
+          Research Desk hero takes the top spot. */}
+      {awaiting.length > 0 && (
+        <section aria-label="Awaiting your attention" className="mb-5 rounded-[14px] border border-[#e5cf8f] bg-white p-5 shadow-[0_3px_14px_rgba(40,52,74,0.04)]">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <h2 className="m-0 text-[15px] font-bold text-[#19243a]">Awaiting your attention</h2>
+            <Link href="/inbox" className="text-xs font-bold text-[#4667d8] no-underline hover:underline">Open inbox →</Link>
+          </div>
+          <p className="m-0 text-xs text-[#798398]">
+            {awaiting.length === 1 ? "One job is waiting on your tap." : `${awaiting.length} jobs are waiting on your tap.`}
+          </p>
+          <ul className="m-0 list-none p-0">
+            {awaiting.map((item) => (
+              <li key={item.jobId} className="flex flex-wrap items-center gap-3 border-b border-[#f0f1f4] py-3.5 last:border-0">
+                <div className="min-w-0 flex-1">
+                  <Link href={item.reviewHref} className="text-[13px] font-bold text-[#19243a] no-underline hover:underline">
+                    {item.title}
+                  </Link>
+                  <p className="m-0 mt-0.5 text-[11px] text-[#96a0af]">{item.channelSlug} · {item.stageLabel}</p>
+                </div>
+                <StudioBadge tone={item.tap === 1 ? "amber" : "green"}>{item.tapLabel}</StudioBadge>
+                <Link href={item.reviewHref} className={studioButtonClass("gold")}>
+                  {item.reviewLabel}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Morning Research Desk hero */}
       <section aria-label="Morning Research Desk" className="relative mb-5 overflow-hidden rounded-[17px] bg-[linear-gradient(110deg,#1b2c50,#354b70)] p-6 text-white md:p-7">
@@ -102,43 +136,7 @@ export default async function OverviewPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Awaiting attention */}
-        <section aria-label="Awaiting your attention" className="rounded-[14px] border border-[#e9ebef] bg-white p-5 shadow-[0_3px_14px_rgba(40,52,74,0.04)]">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-[15px] font-bold text-[#19243a]">Awaiting your attention</h2>
-            <Link href="/inbox" className="text-xs font-bold text-[#4667d8] no-underline hover:underline">Open inbox →</Link>
-          </div>
-          {tap1Jobs.length + tap2Jobs.length === 0 ? (
-            <p className="mb-0 text-sm text-[#798398]">Nothing is waiting on your tap right now.</p>
-          ) : (
-            <ul className="m-0 list-none p-0">
-              {tap1Jobs.map((j) => (
-                <li key={j.id} className="flex items-center gap-3 border-b border-[#f0f1f4] py-3.5 last:border-0">
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/jobs/${j.id}/script`} className="text-[13px] font-bold text-[#19243a] no-underline hover:underline">
-                      {j.title}
-                    </Link>
-                    <p className="m-0 mt-0.5 text-[11px] text-[#96a0af]">{j.channelSlug} · script review</p>
-                  </div>
-                  <StudioBadge tone="amber">Tap 1 — script</StudioBadge>
-                </li>
-              ))}
-              {tap2Jobs.map((j) => (
-                <li key={j.id} className="flex items-center gap-3 border-b border-[#f0f1f4] py-3.5 last:border-0">
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/jobs/${j.id}/package`} className="text-[13px] font-bold text-[#19243a] no-underline hover:underline">
-                      {j.title}
-                    </Link>
-                    <p className="m-0 mt-0.5 text-[11px] text-[#96a0af]">{j.channelSlug} · package review</p>
-                  </div>
-                  <StudioBadge tone="green">Tap 2 — package</StudioBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
+      <div>
         {/* Fresh ideas */}
         <section aria-label="Fresh ideas" className="rounded-[14px] border border-[#e9ebef] bg-white p-5 shadow-[0_3px_14px_rgba(40,52,74,0.04)]">
           <div className="mb-1 flex items-center justify-between gap-3">

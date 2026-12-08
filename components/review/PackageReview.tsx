@@ -3,6 +3,7 @@
 // Assumption: the host supplies a playable media URL; captionsStatus is evidence from the host, not a timed-text URL.
 import { CheckCircle2, CircleMinus, CircleX } from "lucide-react";
 import type { ApprovalState, Job } from "@/lib/types";
+import type { EvidenceState, PackageEvidence } from "@/lib/package-evidence";
 import { cn } from "@/lib/utils";
 import { ApprovalPanel, type ApprovalCallback, type ChangesCallback } from "@/components/ui/ApprovalPanel";
 import { bodyCopy, focusRing, formatCredits, panelTitle, StudioBadge, studioSurface } from "@/components/ui/studio-primitives";
@@ -13,8 +14,26 @@ type Props = {
   videoUrl: string;
   approvalState: ApprovalState;
   qc: QcItem[];
+  /** Read-only evidence projection (QC/alignment reports, file hashes, manifest). */
+  evidence?: PackageEvidence | null;
   onApprove: ApprovalCallback;
   onRequestChanges: ChangesCallback;
+};
+
+const evidenceBadge: Record<EvidenceState, { tone: "green" | "amber" | "blue" | "neutral"; label: string }> = {
+  pass: { tone: "green", label: "Pass" },
+  fail: { tone: "amber", label: "Fail" },
+  recorded: { tone: "blue", label: "Recorded" },
+  missing: { tone: "amber", label: "Not recorded" },
+};
+
+const fileRoleLabel: Record<string, string> = {
+  video: "Video",
+  captions: "Captions",
+  cover: "Cover",
+  qc_report: "QC report",
+  alignment_report: "Alignment",
+  export: "Export",
 };
 
 const qcStyles = {
@@ -23,7 +42,7 @@ const qcStyles = {
   na: { icon: CircleMinus, label: "Not applicable", tone: "neutral" },
 } as const;
 
-export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onRequestChanges }: Props) {
+export function PackageReview({ job, videoUrl, approvalState, qc, evidence, onApprove, onRequestChanges }: Props) {
   const info = job.packageInfo;
   if (info === null) {
     return <section aria-label="Package Review" className={cn("studio-ui p-4 text-[#19243a]", studioSurface)}>
@@ -52,11 +71,21 @@ export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onR
         ) : (
           // ADAPTED (integration): Studio's PackageInfo carries no playable
           // media URL (the package jsonb's extra keys are posting metadata,
-          // outside the hashed payload), so the host passes "" and the
-          // preview degrades to a labelled placeholder instead of a broken
-          // player. Approval semantics are unaffected.
+          // outside the hashed payload). The host passes a URL only when
+          // the package extras themselves recorded one for the finished
+          // export; otherwise the preview degrades to this labelled
+          // placeholder instead of a broken player. Approval semantics
+          // are unaffected.
           <div className="grid min-h-40 w-full place-items-center rounded-md bg-black p-4 text-center">
-            <p className={cn(bodyCopy, "m-0")}>No playable preview is stored on this package yet.<br />Review the package details and QC evidence below.</p>
+            {evidence?.videoName ? (
+              <p className={cn(bodyCopy, "m-0")}>
+                The finished export <strong className="text-white">{evidence.videoName}</strong> is recorded on
+                this package by file hash, but no playable copy is stored in Studio yet.<br />
+                Review the package details and the evidence beside the decision.
+              </p>
+            ) : (
+              <p className={cn(bodyCopy, "m-0")}>No playable preview is stored on this package yet.<br />Review the package details and QC evidence below.</p>
+            )}
           </div>
         )}
         <h2 className={cn(panelTitle, "wrap-anywhere")}>{info.title}</h2>
@@ -84,6 +113,55 @@ export function PackageReview({ job, videoUrl, approvalState, qc, onApprove, onR
           })}
         </ul> : <p className={cn(bodyCopy, "m-0")}>No QC items were supplied.</p>}
       </section>
+      {evidence && (
+        <section aria-label="Package evidence" className={cn(studioSurface, "min-w-0 self-start space-y-3 p-4 sm:p-5")}>
+          <h2 className={panelTitle}>Evidence — reports &amp; release manifest</h2>
+          <ul className="m-0 list-none divide-y divide-[#dfe4ec] p-0">
+            {[...evidence.qcRows, evidence.alignmentRow].map((row, index) => {
+              const badge = evidenceBadge[row.state];
+              return (
+                <li key={`${row.label}-${index}`} className="py-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 wrap-anywhere">{row.label}</span>
+                    <StudioBadge tone={badge.tone}>{badge.label}</StudioBadge>
+                  </div>
+                  <p className="m-0 mt-1 text-[13px] text-[#53617a] wrap-anywhere">{row.detail}</p>
+                </li>
+              );
+            })}
+            <li className="py-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 wrap-anywhere">Release manifest</span>
+                {evidence.manifest.present ? (
+                  <StudioBadge tone="green">Recorded</StudioBadge>
+                ) : (
+                  <StudioBadge tone="amber">Not yet recorded</StudioBadge>
+                )}
+              </div>
+              <p className="m-0 mt-1 text-[13px] text-[#53617a] wrap-anywhere">
+                {evidence.manifest.present
+                  ? `${evidence.manifest.fileCount} finished file(s) hashed into the immutable manifest` +
+                    (evidence.manifest.manifestHash ? ` · ${evidence.manifest.manifestHash.slice(0, 12)}…` : "") +
+                    ". Tap 2 stands behind these files."
+                  : evidence.manifest.fileCount > 0
+                    ? `${evidence.manifest.fileCount} finished file(s) are hashed on this package; the immutable manifest binding them is recorded when the Tap 2 decision is made.`
+                    : "No finished-file hashes are recorded on this package, so no manifest can be bound — Tap 2 cannot complete until the execution plane records the export file hashes."}
+              </p>
+              {evidence.files.length > 0 && (
+                <ul className="m-0 mt-2 list-none space-y-1 p-0">
+                  {evidence.files.map((f) => (
+                    <li key={`${f.role}-${f.name}-${f.sha256}`} className="flex flex-wrap items-baseline gap-x-2 text-[12px] text-[#53617a]">
+                      <span className="font-semibold text-[#33415c]">{fileRoleLabel[f.role] ?? f.role}</span>
+                      <span className="min-w-0 wrap-anywhere">{f.name}</span>
+                      <span className="font-mono text-[11px]">{f.sha256.slice(0, 12)}…</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          </ul>
+        </section>
+      )}
       <ApprovalPanel key={JSON.stringify([job.id, approvalState.currentHash])} stage="package"
       approvalState={approvalState} onApprove={onApprove} onRequestChanges={onRequestChanges}
         blockReasons={blockReasons} />

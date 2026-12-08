@@ -1,4 +1,5 @@
 import { contentHashForPackage, contentHashForScript } from "./hash";
+import { buildPackageEvidence, type PackageEvidence } from "./package-evidence";
 import { getStore } from "./store";
 import {
   sbLatestAnalyses,
@@ -18,6 +19,7 @@ import {
   sbGetFactsForJob,
   sbGetJob,
   sbGetLatestAgentRun,
+  sbGetPackageEvidence,
   sbGetPeriod,
   sbListCreditEntries,
   sbListFacts,
@@ -65,6 +67,18 @@ export async function getJob(id: string): Promise<Job | null> {
   const sb = await getSupabaseBackend();
   if (sb) return sbGetJob(sb, id);
   return getStore().jobs.find((j) => j.id === id) ?? null;
+}
+
+/**
+ * Read-only Tap 2 evidence for a job's package (QC report, alignment
+ * agreement, recorded file hashes, release-manifest status). Null when
+ * the job has no package. The mock store carries only the 7 PackageInfo
+ * fields, so mock packages honestly report no recorded evidence.
+ */
+export async function getPackageEvidence(job: Job): Promise<PackageEvidence | null> {
+  const sb = await getSupabaseBackend();
+  if (sb) return sbGetPackageEvidence(sb, job.id);
+  return job.packageInfo ? buildPackageEvidence(job.packageInfo, null, null) : null;
 }
 
 export async function getFact(id: string): Promise<Fact | null> {
