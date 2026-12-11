@@ -8,7 +8,7 @@
  * are ffprobe, ffmpeg and the HyperFrames kit's render.sh, and every one of
  * them is appended to <out>/commands.log and to report.json.
  *
- * Implements section 5 of docs/RECORDED-MODE-CONTRACT.md exactly:
+ * Implements the recorded render contract; see docs/WEEKLY-VIDEO-PRODUCTION.md for batch and motion support:
  *   1. mode + Tap-1 script hash check        -> exit 2 blocked_script_hash
  *   2. input existence / sha256 validation   -> exit 3 blocked_missing_inputs
  *   3. graphics via the kit render.sh        -> exit 6 graphics_failed
@@ -17,7 +17,7 @@
  *   6. audio QC gates                        -> exit 5 qc_failed (no package.json)
  *   7. package.json on success               -> exit 0, status "done"
  *
- * Usage: node render.mjs --manifest <manifest.json> --out <dir>
+ * Usage: node render.mjs --manifest <manifest.json> --out <dir> [--check]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -46,13 +46,14 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--manifest") args.manifest = argv[++i];
     else if (argv[i] === "--out") args.out = argv[++i];
+    else if (argv[i] === "--check") args.check = true;
   }
   return args;
 }
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.manifest || !args.out) {
-  console.error("usage: node render.mjs --manifest <manifest.json> --out <dir>");
+  console.error("usage: node render.mjs --manifest <manifest.json> --out <dir> [--check]");
   process.exit(1);
 }
 const outDir = path.resolve(args.out);
@@ -126,7 +127,7 @@ function probeDuration(file) {
 function probeStreams(file) {
   const r = runOrThrow(
     ["ffprobe", "-v", "error", "-show_entries",
-     "stream=codec_type,codec_name,width,height", "-show_entries", "format=duration",
+     "stream=codec_type,codec_name,width,height,duration", "-show_entries", "format=duration",
      "-of", "json", file],
     `ffprobe streams ${file}`,
   );
@@ -263,6 +264,23 @@ for (const seg of segments) {
       missing.push({ segment: seg.id, file: seg.narration, reason: "sha256_mismatch" });
     }
   }
+  if (seg.motion !== undefined) {
+    const m = seg.motion;
+    if (seg.card !== undefined || (Array.isArray(seg.stills) && seg.stills.length)) {
+      missing.push({ segment: seg.id, reason: "motion_cannot_share_a_segment_with_stills_or_card" });
+    } else if (!m || typeof m.file !== "string" || !m.file.trim()
+      || typeof m.sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(m.sha256)
+      || (m.startS !== undefined && (!Number.isFinite(m.startS) || m.startS < 0))) {
+      missing.push({ segment: seg.id, reason: "invalid_motion_file_hash_or_start" });
+    } else {
+      const file = resolveAsset(m.file);
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile())
+        missing.push({ segment: seg.id, file: m.file, reason: "motion_file_not_found" });
+      else if (sha256File(file) !== m.sha256.toLowerCase())
+        missing.push({ segment: seg.id, file: m.file, reason: "motion_sha256_mismatch" });
+    }
+    continue;
+  }
   if (seg.card) {
     if (seg.card !== "title") missing.push({ segment: seg.id, file: null, reason: `unknown_card_type:${seg.card}` });
     continue; // title-card segments carry no stills
@@ -287,10 +305,27 @@ if (missing.length > 0) finish(3, "blocked_missing_inputs", { missing });
 // Segment timing (ffprobe) + spoken text
 // ---------------------------------------------------------------------------
 const spokenById = new Map(spokenTextBySegment(manifest.scriptText).map((s) => [s.id, s.text]));
-for (const seg of segments) {
-  seg._narrationAbs = resolveAsset(seg.narration);
-  seg._durationS = probeDuration(seg._narrationAbs);
-  seg._spoken = spokenById.get(seg.id) ?? "";
+try {
+  for (const seg of segments) {
+    seg._narrationAbs = resolveAsset(seg.narration);
+    seg._durationS = probeDuration(seg._narrationAbs);
+    const narrationStreams = probeStreams(seg._narrationAbs).streams ?? [];
+    if (!narrationStreams.some((stream) => stream.codec_type === "audio")) {
+      finish(3, "blocked_invalid_media", { segment: seg.id, reason: "narration_has_no_audio" });
+    }
+    seg._spoken = spokenById.get(seg.id) ?? "";
+    if (seg.motion) {
+      seg._motionAbs = resolveAsset(seg.motion.file);
+      const video = probeStreams(seg._motionAbs).streams?.find((stream) => stream.codec_type === "video");
+      const duration = Number(video?.duration);
+      const end = (seg.motion.startS ?? 0) + seg._durationS;
+      if (!video || !Number.isFinite(duration) || duration + 0.0005 < end) {
+        finish(3, "blocked_invalid_media", { segment: seg.id, reason: "motion_does_not_cover_narration", requiredEndS: end });
+      }
+    }
+  }
+} catch (error) {
+  finish(3, "blocked_invalid_media", { error: error.message });
 }
 
 // ---------------------------------------------------------------------------
@@ -324,6 +359,17 @@ function buildTimeline(spec) {
   return { spec, is916, W, H, items, totalS: cursor, chosen };
 }
 
+const ids = segments.map((seg) => seg.id);
+if (ids.some((id) => typeof id !== "string" || !spokenById.get(id))
+    || new Set(ids).size !== ids.length || spokenById.size !== ids.length
+    || exportSpecs.some((e) => !e || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(e.name ?? "")
+      || !["16:9", "9:16"].includes(e.aspect)
+      || (e.segmentIds !== undefined && (e.aspect !== "9:16" || !Array.isArray(e.segmentIds)
+        || e.segmentIds.length === 0 || new Set(e.segmentIds).size !== e.segmentIds.length
+        || e.segmentIds.some((id) => !ids.includes(id)))))
+    || new Set(exportSpecs.map((e) => e.name)).size !== exportSpecs.length) {
+  finish(1, "blocked_invalid_timeline", { error: "Use unique export names and valid, approved scene IDs." });
+}
 const plans = exportSpecs.map(buildTimeline);
 for (const plan of plans) {
   if (plan.is916 && plan.totalS > SHORT_CAP_S) {
@@ -338,6 +384,14 @@ for (const plan of plans) {
 // ---------------------------------------------------------------------------
 // Step 3 — graphics via the kit render.sh
 // ---------------------------------------------------------------------------
+if (args.check) {
+  const kit = g.kitDir && path.join(g.kitDir, "render.sh");
+  if (!kit || !fs.existsSync(kit) || !fs.statSync(kit).isFile())
+    finish(6, "graphics_failed", { error: "The local graphics kit render.sh is missing." });
+  finish(0, "preflight_passed", {
+    plannedExports: plans.map((p) => ({ name: p.spec.name, aspect: p.spec.aspect, durationS: round3(p.totalS) })),
+  });
+}
 const graphicsDir = path.join(outDir, "graphics");
 fs.mkdirSync(graphicsDir, { recursive: true });
 const cardFiles = {}; // role -> absolute mp4 path
@@ -441,7 +495,7 @@ function assembleExport(plan) {
       filters.push(`[${idx}:v]setsar=1,format=yuv420p,trim=0:${it.durS.toFixed(3)},setpts=N/30/TB[${vLabel}]`);
       silentAudio(aLabel, it.durS);
     } else {
-      // Segment: narration audio + stills (equal split) or a title card.
+      // Segment: narration audio plus one motion clip, stills, or a title card.
       const aIdx = nextInput(["-i", it.seg._narrationAbs]);
       filters.push(
         `[${aIdx}:a]aresample=48000,apad,atrim=0:${it.durS.toFixed(3)},asetpts=N/SR/TB,` +
@@ -455,6 +509,9 @@ function assembleExport(plan) {
           `[${idx}:v]drawtext=fontfile=${FONT_BOLD}:text='${title}':fontcolor=${GOLD}:fontsize=${fontSize}:` +
           `x=(w-text_w)/2:y=(h-text_h)/2,setsar=1,format=yuv420p,trim=0:${it.durS.toFixed(3)},setpts=N/30/TB[${vLabel}]`,
         );
+      } else if (it.seg._motionAbs) {
+        const idx = nextInput(["-ss", String(it.seg.motion.startS ?? 0), "-i", it.seg._motionAbs]);
+        videoChain(`${idx}:v`, vLabel, it.durS);
       } else {
         const stills = it.seg.stills.map((s) => resolveAsset(typeof s === "string" ? s : s.file || s.path));
         const sub = it.durS / stills.length;
@@ -607,7 +664,7 @@ const pkg = {
   durationLabel,
   creditCost: 0,
   creditBreakdown: CREDIT_BREAKDOWN,
-  coverCard: `short-cover render (9:16) · tutorial sha256 ${tutorial.sha256.slice(0, 12)}`,
+  coverCard: `${needCover ? "short-cover render (9:16)" : "intro-card render (16:9)"} · export sha256 ${tutorial.sha256.slice(0, 12)}`,
   exports: exportResults.map(({ _plan, ...rest }) => rest),
   ledgerEntry: {
     label: `Recorded footage render — ${manifest.package?.title ?? manifest.title ?? manifest.jobId ?? "untitled"}`,

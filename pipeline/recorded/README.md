@@ -1,7 +1,7 @@
 # Recorded-Footage Render Pipeline — Nexvar Studio Milestone 1
 
 A deterministic, standalone render pipeline that turns **supplied** narration
-audio + screen stills into finished video exports. It implements §5 of
+audio + screen stills into finished video exports. It follows §5 of
 `~/workspace/nexvar-studio/docs/RECORDED-MODE-CONTRACT.md` exactly.
 
 ## Isolation statement
@@ -162,3 +162,12 @@ stored in the Studio app's seed data — the recordings are ground truth.
 S6 ("The four kinds") has no still of its own in the fixture set, so it
 uses a `"card": "title"` title card. The Short selects S4 + S8 (cover
 1.5 s + 33.78 s + 0.4 s gap + 22.75 s ≈ 58.4 s, under the 60 s cap).
+
+## Batch production and motion clips
+
+See the [weekly operator runbook](../../docs/WEEKLY-VIDEO-PRODUCTION.md) for
+the batch entry point, one-export-per-job plan, and the opt-in hashed
+`motion` scene. Use `--check` on this worker with a scratch output directory
+to stop after media and timeline validation and before rendering graphics.
+The batch runner handles that scratch directory for you. Legacy title and
+still scenes continue to use their existing path.

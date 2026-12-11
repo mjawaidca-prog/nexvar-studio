@@ -162,3 +162,19 @@ Manifest shape (fixture instance lives beside it as manifest.fixture.json):
   graphics-only change → re-render → re-package → Tap 1 still current,
   Tap 2 void → new Tap 2. Caption-match: SRT text == approved script text
   per export. Evidence bundle outside the repo tree.
+
+## 7. Weekly batch and optional motion clips
+
+The [weekly production pilot](WEEKLY-VIDEO-PRODUCTION.md) is an additive
+worker change. A scene can supply `motion: { file, sha256, startS? }` in
+place of stills or a title card. `file` resolves like a still. The 64-digit
+hash is required. `startS` defaults to zero and must be finite and
+non-negative. The input must have a video stream long enough to cover
+the scene's narration from that offset. Its embedded audio is ignored.
+Existing still and title manifests remain valid.
+
+The wrapper accepts one export per job and at most one landscape lesson
+plus seven portrait jobs. The 60-second portrait cap remains. A local
+preflight is not an approval, and a completed render is not a publishing
+authorization. Both Studio approvals, submission, and publishing
+evidence keep their existing contracts.
