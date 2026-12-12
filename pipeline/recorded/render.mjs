@@ -657,6 +657,18 @@ if (anyQcFail) {
 const tutorial = exportResults.find((e) => e._plan && !e._plan.is916) || exportResults[0];
 const totalSec = Math.round(tutorial.durationS);
 const durationLabel = `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, "0")}`;
+// The batch pilot submits a single export. Include local artifact hashes in
+// its receipt package so the review handoff can verify before uploading.
+function singleExportEvidence() {
+  if (exportResults.length !== 1) return {};
+  const { name, _plan } = exportResults[0];
+  const artifact = (file) => ({ file, sha256: sha256File(path.join(outDir, file)) });
+  return {
+    captionsFile: artifact(`${name}.srt`),
+    qcReport: { ...artifact(`qc-${name}.json`), pass: true },
+    coverFile: artifact(`graphics/${_plan.is916 ? "short-cover" : "intro-card"}.mp4`),
+  };
+}
 const pkg = {
   title: manifest.package?.title ?? manifest.title ?? "",
   description: manifest.package?.description ?? "",
@@ -666,6 +678,7 @@ const pkg = {
   creditBreakdown: CREDIT_BREAKDOWN,
   coverCard: `${needCover ? "short-cover render (9:16)" : "intro-card render (16:9)"} · export sha256 ${tutorial.sha256.slice(0, 12)}`,
   exports: exportResults.map(({ _plan, ...rest }) => rest),
+  ...singleExportEvidence(),
   ledgerEntry: {
     label: `Recorded footage render — ${manifest.package?.title ?? manifest.title ?? manifest.jobId ?? "untitled"}`,
     creditsDelta: 0,

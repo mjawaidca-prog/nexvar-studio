@@ -69,3 +69,55 @@ For an animated diagram, screen recording, or founder clip, supply it as a pre-r
 ```
 
 Use `motion` **instead of** stills or `card` on that scene. The video must have a measurable video-stream duration and cover the whole audio slot from `startS`. No looping or silent replacement. Embedded audio is ignored: for a synchronized founder scene, extract its approved line from the same take and align the video start. Use source framing for the export aspect ratio. Captions still use the existing approved text and estimated phrase timing; listen through Tap 2 before publishing. Word-accurate alignment, richer scene-template automation, and direct inbox-to-worker dispatch can follow after the pilot. No database changes, scheduled job, auto-approval or auto-publication are part of this update.
+
+## Draft follow-up: one render receipt to Tap 2
+
+This pilot adds a separate operator command. The batch renderer stays offline.
+The review handoff can verify files locally or submit **one first package** to
+an explicitly configured **staging** project with the existing migrations and
+private preview bucket. Do not point a staging build at the live Studio database.
+
+1. On staging, create a recorded-mode Short, link its factual sources, and have
+   Muhammad approve its real script in Tap 1. Render it with this revision of
+   the batch runner; set a nonempty title and public-facing package description.
+2. Run the local check. It reads the new batch receipt, recomputes the package,
+   video, caption, cover and QC hashes, and checks the preview format. It makes
+   **no network requests** and does not require any keys:
+
+   ```sh
+   node scripts/submit-render-review.mjs --receipt /path/to/run/batch-report.json --job ai-inbox-pilot
+   ```
+
+3. Only when authorized for staging, supply the server-side environment
+   variables `NEXVAR_STAGING_SUPABASE_URL` and `NEXVAR_STAGING_SERVICE_ROLE_KEY`
+   through your secret store. Set `NEXVAR_STAGING_ANON_KEY` as well if your key
+   is delivered as an Authorization-header surrogate. Use the exact same
+   staging URL as the explicit command argument. Production credentials are
+   not read and the known live project's URL is refused:
+
+   ```sh
+   node scripts/submit-render-review.mjs --receipt /path/to/run/batch-report.json --job ai-inbox-pilot \
+     --submit-to-staging "$NEXVAR_STAGING_SUPABASE_URL"
+   ```
+
+4. Confirm the job is in **Package Review** and plays from the owner's session.
+   Check the hook, sound and captions on a phone. Compare the export SHA in
+   the receipt, the submission result and the package evidence. Verify that
+   nothing approved itself and that the social desk has received nothing.
+   Replay the command once for the same job: it should report
+   `already_in_package_review`, not create a second revision. Try stale-script
+   and mismatched-file cases only with disposable staging fixtures.
+
+The worker needs a current Tap 1 and a job in `script_approved` or
+`in_production` with no previous package. It uploads to the existing private
+bucket and moves to review in one conditional database write. The existing Tap 2
+action still makes the release manifest and records approval. The worker never
+calls an avatar provider, books ledger entries, changes approval rows, or posts.
+Revisions of already submitted packages are deliberately out of this first pilot.
+
+Preview paths contain the digest of the uploaded bytes. A write conflict after
+upload can leave an unlinked private object; do not delete it automatically,
+since another submission may already refer to it. Clean up only after confirming
+there is no reference. An outcome with an uncertain network response should be
+checked in Studio before rerunning. Final media, manifests, credentials and
+render receipts stay off GitHub.

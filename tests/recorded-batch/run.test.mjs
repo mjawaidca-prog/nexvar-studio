@@ -5,6 +5,12 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { register } from "node:module";
+import { loadCandidate, stagingUrl, submitRender } from "../../scripts/submit-render-review.mjs";
+register("../package-preview/loader.mjs", import.meta.url);
+const { buildReleaseManifest } = await import("../../lib/release-manifest.ts");
+const { buildPackageEvidence } = await import("../../lib/package-evidence.ts");
+const submitCli = fileURLToPath(new URL("../../scripts/submit-render-review.mjs", import.meta.url));
 
 const cli = fileURLToPath(new URL("../../pipeline/batch/run.mjs", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "nexvar-test-"));
@@ -31,7 +37,7 @@ ffmpeg -nostdin -y -v error -f lavfi -i "color=c=navy:s=$size:r=30" -t 2 -c:v li
   const script = "S1 · SAMPLE\nA fictional preview for the local render test.";
   const mk = (jobId, aspect) => ({
     jobId, productionMode: "recorded_footage", assetsRoot: dir, scriptText: script, approvedScriptHash: hash(script),
-    title: "Fictional pilot", segments: [{ id: "S1", narration: "demo.wav",
+    title: "Fictional pilot", package: { description: "A test package." }, segments: [{ id: "S1", narration: "demo.wav",
       narrationSha256: hash(readFileSync(join(dir, "demo.wav"))),
       motion: { file: "motion.mp4", sha256: hash(readFileSync(join(dir, "motion.mp4"))), startS: 0.25 } }],
     graphics: { kitDir: join(dir, "kit") }, exports: [{ name: "primary", aspect }],
@@ -68,7 +74,92 @@ ffmpeg -nostdin -y -v error -f lavfi -i "color=c=navy:s=$size:r=30" -t 2 -c:v li
   assert.equal(pkg.exports[0].qc.pass, true);
   assert.equal(pkg.exports[0].sha256, hash(readFileSync(join(dir, "render/short/primary.mp4"))));
   assert.match(readFileSync(join(dir, "render/short/primary.srt"), "utf8"), /A fictional preview/);
+  const receiptPath = join(dir, "render", "batch-report.json");
+  const checked = spawnSync(process.execPath, [submitCli, "--receipt", receiptPath, "--job", "short"],
+    { env: { PATH: process.env.PATH }, encoding: "utf8" });
+  assert.equal(checked.status, 0, checked.stderr);
+  const check = JSON.parse(checked.stdout);
+  assert.equal(check.status, "local_check_passed");
+  assert.equal(check.wroteToStudio, false);
+
+  const candidate = await loadCandidate(receiptPath, "short");
+  const initial = { id: "db-short", revision: 4, status: "script_approved",
+    production_mode: "recorded_footage", script_text: script, package: null, updated_at: "2026-12-12T16:00:00Z" };
+  function adapter(job, { approved = true, race = false, uploadFail = false } = {}) {
+    const observations = { patches: [], reads: 0, uploads: [], predicates: [] };
+    const client = {
+      from(table) {
+        assert.equal(table, "jobs");
+        return {
+          select() { observations.reads++; return { eq: () => ({ maybeSingle: async () => ({ data: job }) }) }; },
+          update(patch) {
+            observations.patches.push(patch);
+            const builder = {
+              eq(key, val) { observations.predicates.push([key, val]); return builder; },
+              is(key, val) { observations.predicates.push([key, val]); return builder; },
+              select() { return { maybeSingle: async () => ({ data: race ? null : { id: job.id } }) }; },
+            };
+            return builder;
+          },
+        };
+      },
+      rpc: async (fn, parameters) => {
+        assert.equal(fn, "approval_is_current");
+        assert.deepEqual(parameters, { p_job_id: job.id, p_stage: "script" });
+        return { data: approved };
+      },
+      storage: { from(bucket) {
+        assert.equal(bucket, "package-previews");
+        return { async upload(path, bytes) {
+          observations.uploads.push([path, hash(bytes)]);
+          return { error: uploadFail ? { message: "fixture write refusal" } : null };
+        } };
+      } },
+    };
+    return { client, observations };
+  }
+  const first = adapter(initial);
+  const saved = await submitRender(first.client, candidate);
+  assert.equal(saved.status, "submitted_for_package_review");
+  const [write] = first.observations.patches;
+  assert.equal(write.status, "package_review");
+  assert.equal(write.revision, 5);
+  assert.equal(write.package.preview.exportSha256, pkg.exports[0].sha256);
+  assert.deepEqual(first.observations.uploads, [[write.package.preview.path, pkg.exports[0].sha256]]);
+  assert.deepEqual(Object.fromEntries(first.observations.predicates),
+    { id: "db-short", revision: 4, status: "script_approved", production_mode: "recorded_footage",
+      updated_at: initial.updated_at, script_text: script, package: null });
+  assert.deepEqual(buildReleaseManifest({ id: "short", scriptText: script }, write.package, write.package).files
+    .map((file) => file.role), ["captions", "cover", "qc_report", "video"]);
+  assert.equal(buildPackageEvidence(write.package, write.package, null).previewPath, write.package.preview.path);
+  const wrongPreview = { ...write.package, preview: { ...write.package.preview, exportName: "other.mp4" } };
+  assert.equal(buildPackageEvidence(write.package, wrongPreview, null).previewPath, null);
+
+  const duplicate = adapter({ ...initial, status: "package_review", package: write.package });
+  assert.equal((await submitRender(duplicate.client, candidate)).status, "already_in_package_review");
+  assert.equal(duplicate.observations.uploads.length, 0);
+  const posted = adapter({ ...initial, status: "posted", package: write.package });
+  await assert.rejects(() => submitRender(posted.client, candidate), /only accepts a first package/);
+  assert.equal(posted.observations.uploads.length, 0);
+  const stale = adapter({ ...initial, script_text: "A revised script." });
+  await assert.rejects(() => submitRender(stale.client, candidate), /script changed/);
+  const revoked = adapter(initial, { approved: false });
+  await assert.rejects(() => submitRender(revoked.client, candidate), /No verifiable current Tap 1/);
+  assert.equal(revoked.observations.uploads.length, 0);
+  const conflict = adapter(initial, { race: true });
+  await assert.rejects(() => submitRender(conflict.client, candidate), /Job changed during upload/);
+  const refused = adapter(initial, { uploadFail: true });
+  await assert.rejects(() => submitRender(refused.client, candidate), /preview upload failed/);
+  assert.equal(refused.observations.patches.length, 0);
+  assert.throws(() => stagingUrl("https://fjihuucawmqyosxrxvee.supabase.co"), /live project is refused/);
+
+  const captionsPath = join(dir, "render", "short", "primary.srt");
+  const captionBytes = readFileSync(captionsPath);
+  writeFileSync(captionsPath, "different captions");
+  await assert.rejects(() => loadCandidate(receiptPath, "short"), /Mismatched render artifact/);
+  writeFileSync(captionsPath, captionBytes);
+
   const noOverwrite = run("--out", join(dir, "render"), "--only", "short");
   assert.equal(noOverwrite.status, 1);
-  console.log("Batch preflight, approval hash, motion validation, actual MP4/SRT/QC, and no-overwrite checks passed.");
+  console.log("Batch preflight, approval hash, motion validation, actual MP4/SRT/QC, submission guards, and no-overwrite checks passed.");
 } finally { rmSync(dir, { recursive: true, force: true }); }
