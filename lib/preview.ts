@@ -10,7 +10,7 @@
  *
  *   preview: {
  *     bucket: "package-previews",
- *     path: "<job slug>/<file name>",
+ *     path: "<job slug>/<preview hash>.mp4",
  *     kind: "original" | "viewing_copy",
  *     sha256: "<sha256 of the UPLOADED file>",
  *     bytes: <size of the uploaded file>,
@@ -77,7 +77,7 @@ function str(v: unknown): string {
  * A storage object path is safe to sign only if it is a plain relative
  * path inside the bucket: no leading slash, no backslashes, no empty or
  * dot segments, no traversal. The writer (scripts/package-preview.mjs)
- * only ever produces "<slug>/<file>", but extras are execution-plane
+ * produces "<slug>/<preview hash>.mp4", but extras are execution-plane
  * data — parse defensively, never trust.
  */
 export function isSafePreviewPath(path: unknown): path is string {
@@ -115,6 +115,19 @@ export function parseRecordedPreview(packageExtras: unknown): RecordedPreview | 
   // An "original" whose hash is not the export's hash is a contradiction
   // — refuse the record rather than mislabel a derivative as the export.
   if (kind === "original" && sha256 !== exportSha256) return null;
+
+  // Batch handoffs must still match the recorded export and the exact stored
+  // object's digest. Preserve the parser for older filename-based previews.
+  if (extras?.["renderSubmission"]) {
+    const exports = extras["exports"];
+    const file = str(rec["exportFile"]);
+    const name = str(rec["exportName"]);
+    if (!path.endsWith(`/${sha256}.mp4`) || !Array.isArray(exports) ||
+        !exports.some((item) => {
+          const entry = asRecord(item);
+          return entry?.["name"] === name && entry?.["file"] === file && entry?.["sha256"] === exportSha256;
+        })) return null;
+  }
 
   const bytes = rec["bytes"];
   return {

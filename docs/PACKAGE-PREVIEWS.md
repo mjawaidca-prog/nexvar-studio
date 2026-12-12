@@ -35,6 +35,9 @@ model.
 
 ## The upload step
 
+For a new recorded batch on staging, see the [one-step receipt handoff](WEEKLY-VIDEO-PRODUCTION.md#draft-follow-up-one-render-receipt-to-tap-2).
+The standalone command below remains available for attaching a preview to an existing package.
+
 Preferred — through the secure connector runner, so the service-role
 key is delivered as a surrogate in memory and never touches a file, an
 env dump, or a log (connector `custom.supabase-studio-service`):
@@ -87,8 +90,9 @@ real run refuses cleanly (exit 1) and a dry run degrades to local-only.
 - Packages recorded before this feature simply have no `preview` key:
   their review screens keep the honest placeholder. Backfilling one is
   the same upload step, run late — it changes nothing else on the job.
-- Object paths are `<job slug>/<file name>`; a re-run for the same job
-  and export replaces the object (upsert) and re-records the path.
+- New object paths are `<job slug>/<preview SHA-256>.mp4`. A retry can
+  replace only identical bytes. The link is saved only if the original job
+  and package snapshot still match. Existing preview links remain readable.
 
 ## Costs and limits
 

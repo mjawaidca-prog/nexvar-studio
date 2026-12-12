@@ -20,12 +20,9 @@
  *     recorded kind "viewing_copy" — the UI labels it as a viewing copy
  *     and the manifest keeps covering the real export.
  *   - The canonical package hash and the release-manifest hash are
- *     computed before and after recording and MUST be identical — the
- *     `preview` extras key is outside both. A move aborts the report
- *     (the record write is the last step; a hash move would mean the
- *     design assumption broke, and the operator must hear about it).
- *   - Nothing here touches approvals, job status, or the 7 hashed
- *     PackageInfo fields. The only write is jobs.package || preview.
+ *     checked before saving; the preview extra is outside both.
+ *   - The preview link is saved only if the previously read job/package
+ *     still matches; approvals, status and the seven hashed fields stay put.
  *
  * Env (server-side only, never commit values):
  *   NEXT_PUBLIC_SUPABASE_URL   the Studio project URL
@@ -53,7 +50,7 @@
  * without keys it runs local-only and says so).
  *
  * Exit codes: 0 done · 1 usage/env refusal · 2 wrong file / job state ·
- * 3 upload or record failure · 4 hash moved (should never happen).
+ * 3 upload failure.
  */
 
 import { register } from "node:module";
@@ -61,9 +58,10 @@ register("../tests/package-evidence/loader.mjs", import.meta.url);
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { reviewObjectPath, saveAgainstSnapshot, serviceFetch, sha256 } from "./review-handoff.mjs";
 
 const { createClient } = await import("@supabase/supabase-js");
 const { contentHashForPackage } = await import("../lib/hash.ts");
@@ -72,7 +70,6 @@ const {
   PREVIEW_BUCKET,
   PREVIEW_MAX_BYTES,
   decidePreviewKind,
-  previewObjectPath,
   viewingCopyFileName,
 } = await import("../lib/preview.ts");
 
@@ -127,28 +124,6 @@ function contentTypeFor(fileName) {
   return "video/mp4";
 }
 
-/**
- * Fetch wrapper for surrogate-delivered service keys. Supabase's gateway
- * demands an `apikey` header as well as `Authorization`; the connector
- * egress layer swaps an hsurr: surrogate only inside `Authorization`
- * and strips it from any other header, so a surrogate sent as apikey
- * never arrives. Sending the project's public anon key as apikey (a
- * browser-shipped value, not a secret) satisfies the gateway while the
- * Authorization header carries the service role, which is where
- * PostgREST and Storage take the role from. Only used when the service
- * key is a surrogate; a real key in env keeps the stock behaviour.
- */
-function serviceFetch(serviceKey, anonKey) {
-  return (input, init = {}) => {
-    const headers = new Headers(
-      init.headers ?? (input && typeof input === "object" ? input.headers : undefined),
-    );
-    headers.set("apikey", anonKey);
-    headers.set("Authorization", `Bearer ${serviceKey}`);
-    return fetch(input, { ...init, headers });
-  };
-}
-
 function parseArgs(argv) {
   const args = { dryRun: false };
   for (let i = 0; i < argv.length; i++) {
@@ -166,9 +141,10 @@ function parseArgs(argv) {
 // Main
 // ---------------------------------------------------------------------------
 
+let tempDir;
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!args.job || !args.file) {
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(args.job ?? "") || !args.file) {
     console.error("usage: node scripts/package-preview.mjs --job <slug> --file <final.mp4> [--export <name-or-file>] [--dry-run]");
     process.exit(1);
   }
@@ -198,7 +174,7 @@ async function main() {
   // --- The local file: probe + hash -------------------------------------
   const probe = probeFile(args.file);
   const sourceSha = await sha256File(args.file);
-  const kind = decidePreviewKind(probe);
+  const kind = /\.mp4$/i.test(args.file) ? decidePreviewKind(probe) : "viewing_copy";
   console.log(`file:    ${args.file}`);
   console.log(`probe:   format=${probe.formatName} video=${probe.videoCodec} audio=${probe.audioCodec ?? "none"} bytes=${probe.sizeBytes}`);
   console.log(`sha256:  ${sourceSha}`);
@@ -210,7 +186,7 @@ async function main() {
   if (client) {
     const { data, error } = await client
       .from("jobs")
-      .select("id, slug, script_text, package")
+      .select("id, slug, script_text, package, status, production_mode, revision, updated_at")
       .eq("slug", args.job)
       .maybeSingle();
     if (error) {
@@ -261,7 +237,8 @@ async function main() {
   let uploadName = basename(args.file);
   if (kind === "viewing_copy") {
     uploadName = viewingCopyFileName(chosen?.file ?? basename(args.file));
-    uploadPath = join(tmpdir(), `package-preview-${process.pid}-${uploadName}`);
+    tempDir = mkdtempSync(join(tmpdir(), "package-preview-"));
+    uploadPath = join(tempDir, "preview.mp4");
     console.log(`ffmpeg:  building viewing copy → ${uploadName}`);
     if (!args.dryRun || client) {
       execFileSync(
@@ -275,6 +252,7 @@ async function main() {
         ],
         { stdio: "inherit" },
       );
+      if (await sha256File(args.file) !== sourceSha) throw new Error("Export changed during preview conversion.");
     } else {
       console.log("ffmpeg:  (skipped in local-only dry-run)");
     }
@@ -284,24 +262,26 @@ async function main() {
   const uploadBytes = uploadExists ? statSync(uploadPath).size : probe.sizeBytes;
   if (uploadExists && uploadBytes > PREVIEW_MAX_BYTES) {
     console.error(`package-preview: the ${kind === "original" ? "file" : "viewing copy"} is ${uploadBytes} bytes, over the ${PREVIEW_MAX_BYTES}-byte bucket cap. Refusing.`);
-    process.exit(2);
+    process.exitCode = 2; return;
   }
 
-  const objectPath = previewObjectPath(args.job, uploadName);
+  const objectPath = uploadExists ? reviewObjectPath(args.job, uploadSha) : "(digest available after conversion)";
   console.log(`target:  ${PREVIEW_BUCKET}/${objectPath} (${uploadBytes} bytes, sha256 ${String(uploadSha).slice(0, 12)}…)`);
 
   if (args.dryRun) {
     console.log("dry-run: no upload, no write. Done.");
-    process.exit(0);
+    return;
   }
 
   // --- Upload -------------------------------------------------------------
+  const payload = readFileSync(uploadPath);
+  if (sha256(payload) !== uploadSha) throw new Error("Preview bytes changed before upload. Nothing uploaded.");
   const { error: uploadError } = await client.storage
     .from(PREVIEW_BUCKET)
-    .upload(objectPath, readFileSync(uploadPath), { contentType: contentTypeFor(uploadName), upsert: true });
+    .upload(objectPath, payload, { contentType: contentTypeFor(uploadName), upsert: true });
   if (uploadError) {
     console.error(`package-preview: upload failed: ${uploadError.message}`);
-    process.exit(3);
+    process.exitCode = 3; return;
   }
   console.log("upload:  done");
 
@@ -323,26 +303,19 @@ async function main() {
     recordedAt: new Date().toISOString(),
   };
   const pkgAfter = { ...pkgBefore, preview: record };
-  const { error: updateError } = await client.from("jobs").update({ package: pkgAfter }).eq("slug", args.job);
-  if (updateError) {
-    console.error(`package-preview: uploaded, but recording the preview on the package failed: ${updateError.message}`);
-    process.exit(3);
+  if (hashBefore !== contentHashForPackage(pkgAfter) ||
+      manifestBefore !== manifestHash(buildReleaseManifest({ id: args.job, scriptText: job.script_text }, pkgAfter, pkgAfter))) {
+    throw new Error("Refusing the preview link: package or release hashes changed.");
   }
+  await saveAgainstSnapshot(client, job, { package: pkgAfter, updated_at: new Date().toISOString() });
+  console.log(`record: preview linked; package and release hashes unchanged for ${args.job}`);
 
-  const { data: reread } = await client.from("jobs").select("package").eq("slug", args.job).maybeSingle();
-  const hashAfter = contentHashForPackage(reread.package);
-  const manifestAfter = manifestHash(buildReleaseManifest({ id: args.job, scriptText: job.script_text }, reread.package, reread.package));
-  console.log(`record:  preview written to the package extras of ${args.job}`);
-  console.log(`hash:    package ${hashBefore.slice(0, 12)}… → ${hashAfter.slice(0, 12)}… ${hashBefore === hashAfter ? "(unchanged)" : "(MOVED!)"}`);
-  console.log(`manifest: ${manifestBefore.slice(0, 12)}… → ${manifestAfter.slice(0, 12)}… ${manifestBefore === manifestAfter ? "(unchanged)" : "(MOVED!)"}`);
-  if (hashBefore !== hashAfter || manifestBefore !== manifestAfter) {
-    console.error("package-preview: a hash moved — the preview key was supposed to be outside both. Investigate before Tap 2.");
-    process.exit(4);
-  }
   console.log("done:    Tap 2 will now mint a signed URL and play this preview for the owner.");
 }
 
 main().catch((err) => {
   console.error(`package-preview: ${err instanceof Error ? err.message : String(err)}`);
-  process.exit(1);
+  process.exitCode = 1;
+}).finally(() => {
+  if (tempDir) rmSync(tempDir, { recursive: true, force: true });
 });

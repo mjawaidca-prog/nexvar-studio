@@ -1,1 +1,9 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","framework":"nextjs"}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "studio/render-to-review-pilot": false
+    }
+  }
+}

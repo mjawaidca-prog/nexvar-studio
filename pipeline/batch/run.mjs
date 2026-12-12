@@ -53,6 +53,7 @@ function collect(batchFile) {
       || !["16:9", "9:16"].includes(m.exports[0]?.aspect)
       || typeof m.assetsRoot !== "string" || !isAbsolute(m.assetsRoot)
       || typeof m.graphics?.kitDir !== "string" || !isAbsolute(m.graphics.kitDir)
+      || !sha.test(m.approvedScriptHash ?? "")
       || !Array.isArray(m.segments) || m.segments.length === 0
       || m.segments.some((s) => !s || !sha.test(s.narrationSha256 ?? ""))) {
       throw new Error(`${item.jobId}: expected matching recorded job, one export, absolute asset/kit paths and hashed narration for every scene.`);
@@ -60,14 +61,14 @@ function collect(batchFile) {
     const { aspect } = m.exports[0];
     if (aspect === "16:9") long++;
     else shorts++;
-    return { jobId: item.jobId, manifest: p, manifestHash: hash(bytes), aspect };
+    return { jobId: item.jobId, manifest: p, manifestHash: hash(bytes), scriptHash: m.approvedScriptHash.toLowerCase(), aspect };
   });
   if (long > 1 || shorts > 7) throw new Error("A batch supports at most one lesson and seven shorts.");
   return { batchId: batch.batchId, jobs };
 }
 
 function invoke(job, dir, check) {
-  const info = { jobId: job.jobId, aspect: job.aspect, manifestHash: job.manifestHash };
+  const info = { jobId: job.jobId, aspect: job.aspect, manifestHash: job.manifestHash, scriptHash: job.scriptHash };
   try {
     if (hash(readFileSync(job.manifest)) !== job.manifestHash) return { ...info, status: "manifest_changed" };
     const result = spawnSync(process.execPath,
@@ -79,8 +80,13 @@ function invoke(job, dir, check) {
       details: report.missing ?? report.reason ?? report.error ?? report.totalS ?? null };
     if (check && report.status === "preflight_passed")
       return { ...info, status: "preflight_passed", exports: report.plannedExports };
-    if (!check && report.status === "done" && read(join(dir, "package.json")).exports?.length === 1)
-      return { ...info, status: "ready_for_package_review", package: `${job.jobId}/package.json`, exports: report.exports };
+    if (!check && report.status === "done") {
+      const packageBytes = readFileSync(join(dir, "package.json"));
+      if (JSON.parse(packageBytes).exports?.length === 1) {
+        return { ...info, status: "ready_for_package_review", package: `${job.jobId}/package.json`,
+          packageSha256: hash(packageBytes), exports: report.exports };
+      }
+    }
     return { ...info, status: "unexpected_worker_result" };
   } catch (e) {
     return { ...info, status: "worker_failed", reason: e.message };
